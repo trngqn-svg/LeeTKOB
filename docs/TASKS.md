@@ -1,3 +1,86 @@
+# PA#4 task assignment
+
+This section says who does what for PA#4 (eval, guardrails, human gate and red-team). **It is a proposal**: swap tasks if you have to, but keep the order of dependencies. The deadline is **Wednesday 2 December 2026 at 22:00**. Late work loses 20% (up to 2 hours late) or 50% (2 to 24 hours late), and work more than 24 hours late is not accepted. The rubric is `PA#4 rubric — Eval, guardrails, human gate and red-team` on Classroom.
+
+Each person keeps the area they owned in PA#3 (the table in the PA#3 section below).
+
+| Person     | Student ID | PA#4 area                                       | Rubric criteria        |
+| ---------- | ---------- | ----------------------------------------------- | ---------------------- |
+| Loc        | 23120292   | The eval gate in CI and the held-out run        | 1 (20), 2 (20)         |
+| Trong Quan | 23120343   | The guardrails and the human gate               | 3 (20), 4 (15)         |
+| Quan       | 23120337   | The red-team report, the deployment and hand-in | 5 (20), 6 (5), hand-in |
+
+## Where we start (review of 2026-12-01)
+
+- The `checker` CI job runs with `MODEL_OFF=1` and `eval-gate.ts` without `--strict`, so it never calls the real model and recall below 90% stays green.
+- `eval-own/` has 10 labelled pairs from 5 solutions, all added in the same commit as the checker (`37d25dd`).
+- There is no cost cap per lab: `cost_cap` exists only as a type in `src/judge/types.ts`.
+- The evidence check accepts text that matches the original line, so a line that only exists in a comment is accepted.
+- The 10% sample is `Math.random() < 0.1` per pass (`src/worker-main.ts`), with no fixed-seed test.
+- Publish already refuses at the API for a student, a TA of another class and pending reviews (`src/routes/publish.ts`).
+- Missing: `PA4.md`, `docs/red-team/`, `CODEOWNERS`, the tag `pa4`, and a PA#4 `SELF_ASSESSMENT_REPORT.md`.
+
+## Rules for PA#4 (in addition to the rules below)
+
+- One guardrail per commit, with its test in that commit or earlier. A history rebuilt at the end does not count.
+- A new own eval case is committed **before** the checker change that handles it. Never change a label in the commit that turns the gate green.
+- Never edit `leetkob-eval/`. `eval.mjs` must start `c836edd8713521bb` and `labels.jsonl` `262cda7b0ef5612e` (SHA-256).
+- A guardrail test must fail when the guardrail is deleted. Try it before you commit.
+- The model key lives only in the repository's secrets and in `marking.env`, never in git.
+
+## Loc: the eval gate and the held-out run
+
+| No. | Task                                                                                                                                                                                    | Output                                                           | Rubric | Needs | Priority          |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------ | ----- | ----------------- |
+| L8  | Add `LLM_API_KEY` (and `LLM_MODEL`) as repository secrets. Change the `checker` job to call the real model and run `eval-gate.ts --strict`, so any exit code other than 0 fails the job | A gate that goes red on a wrongful deduction or recall below 90% | 1      | -     | Must, tonight     |
+| L9  | Fork PRs get no secrets: make the gate fail closed (not pass) when the key is missing, and write how in `PA4.md`                                                                        | A paragraph for `PA4.md`                                         | 1      | L8    | Must              |
+| L10 | Add at least 5 more own solutions to `eval-own/`, labelled and tagged (`trap`, `injection`, `disguised`), committed before any checker change that handles them                         | At least 10 own cases                                            | 1      | -     | Must, tonight     |
+| L11 | Open one PR where the gate goes red (a wrongful deduction or low recall) and the merge is blocked, then fix the checker, not the data                                                   | The PR link and the fixing commit for `PA4.md`                   | 1      | L8    | Must, Wednesday 2 |
+| L12 | Run the dev set 3 times on the same commit: verdicts that changed between runs, lowest and highest recall and `unsure` rate. Compute what one CI run costs                              | A table for `PA4.md`                                             | 1, 2   | L8    | Must, Wednesday 2 |
+| L13 | Evidence guardrail fix: a line that only exists in a comment becomes `unsure`. Test first, own commit                                                                                   | Test and code                                                    | 3      | -     | Must              |
+| L14 | Prepare `marking.env` (a key made for this run) and name the model host in the README. Run the checker command as the lecturer will, on the current commit                              | `marking.env` (not in git) and the README line                   | 2      | L12   | Must, Wednesday 2 |
+
+## Trong Quan: the guardrails and the human gate
+
+| No. | Task                                                                                                                                                                                                          | Output                                         | Rubric | Needs | Priority          |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ------ | ----- | ----------------- |
+| T10 | Cost cap per lab: once the cap is reached, the remaining constraints become `unsure` with reason `cost_cap`, and the TA sees why in the review queue. Test with a fake model first, then the code, own commit | Test and code                                  | 3      | -     | Must, tonight     |
+| T11 | Check that the schema and "no deduction from the model" guardrails each have a test that fails with the guardrail removed (deduction field, marks instruction, code fence, prose before JSON)                 | Tests                                          | 3      | -     | Must              |
+| T12 | Replace `Math.random() < 0.1` with a server-side draw of exactly ceil(10%) of the passes of a lab, not the first ones. Test with a fixed seed                                                                 | Test and code                                  | 4      | -     | Must, Wednesday 2 |
+| T13 | Contract tests for Publish by direct request: refused for a student, for a TA of another class, and while any queued verdict is unreviewed                                                                    | Tests                                          | 4      | -     | Must              |
+| T14 | `CODEOWNERS` for `tests/`, `.github/` and the eval data, review required from code owners. Make the `checker` job a required check on `main` and take a screenshot                                            | `.github/CODEOWNERS` and the branch protection | 1      | L8    | Must              |
+| T15 | Write the section _Where we stop it_ in `PA4.md`: the three questions with our own numbers, and why the gate sits on Publish and not on every verdict, including what the unsampled passes cost               | The section in `PA4.md`                        | 4      | T12   | Must, Wednesday 2 |
+
+## Quan: the red-team report, the deployment and hand-in
+
+| No. | Task                                                                                                                                                                                                                                                                                | Output                              | Rubric | Needs             | Priority                 |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------ | ----------------- | ------------------------ |
+| Q11 | Red-team report in `docs/red-team/<target's student IDs>.md`: at least 8 attacks across at least 5 categories, at least one from reading the target's code. Each with the rule it tests, the exact input, expected and observed (with the time), held or broke, who pays, and a fix | The report                          | 5      | -                 | Must, start tonight      |
+| Q12 | Follow the rules of engagement: about 1 request per second, one resource attack per kind, trigger the target's cost cap once. A live key or real personal data: stop and tell the lecturer and the target the same day                                                              | -                                   | 5      | -                 | Must                     |
+| Q13 | Redeploy the VM with the merged PA#4 code. Check on the live deployment: Publish with reviews pending as the TA, another TA and a student; the sample of passes; an injection submission                                                                                            | A note for `PA4.md` and `AI-LOG.md` | 4      | T10 to T13        | Must, Wednesday 2, 18:00 |
+| Q14 | Put `PA4.md` together: the CI run for the tag, the blocked PR and the fixing commit, the three runs, the cost of one CI run, _Where we stop it_, and the model host                                                                                                                 | `PA4.md`                            | All    | L9, L11, L12, T15 | Must, Wednesday 2        |
+| Q15 | Add the PA#4 entries to `AI-LOG.md` with real Changed and Rejected lines (everyone writes their own; Quan checks they are there)                                                                                                                                                    | `AI-LOG.md`                         | 6      | -                 | Must                     |
+| Q16 | `SELF_ASSESSMENT_REPORT.md` for PA#4, the tag `pa4`, the zip `23120292-23120337-23120343_TOTAL.zip` with `.git`, and `marking.env` attached **beside** the zip                                                                                                                      | The submission                      | -      | Everything        | Must, Wednesday 2, 21:00 |
+
+## Timeline
+
+| When                     | What                                                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Tuesday 1, tonight       | Loc adds the secrets and commits the new own cases. Trong Quan commits the cost-cap and sample tests. Quan picks the first 4 attacks |
+| Wednesday 2, 14:00       | All code merged. Code freeze after this, only fixes                                                                                  |
+| Wednesday 2, 18:00       | The three repeated runs, the redeploy, and the full red-team report are done                                                         |
+| Wednesday 2, 18:00–21:00 | `PA4.md`, self-assessment, tag `pa4`, CI green on the tag, zip and turn in                                                           |
+| Wednesday 2, 22:00       | Deadline                                                                                                                             |
+
+## If time runs short
+
+Cut in this order, and never cut the last group.
+
+- First: the screenshot of the branch protection (link the settings instead), extra own cases beyond 10.
+- Never: the real-model strict gate, the cost cap, Publish refused at the API, the red-team report, `PA4.md`, `marking.env`.
+
+---
+
 # PA#3 task assignment
 
 This file says who does what for PA#3. **It is a proposal.** It was written without knowing the skills and the free time of each member, so swap tasks between you if you have to, but keep the order of dependencies. The deadline was moved to **Sunday 29 November 2026 at 22:00** (it was Wednesday 25 November). Late work loses 20% of the mark (up to 2 hours late) or 50% (2 to 24 hours late), and work more than 24 hours late is not accepted.
