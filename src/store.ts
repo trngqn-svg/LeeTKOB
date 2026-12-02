@@ -35,17 +35,21 @@ export interface Store {
   labs: Map<string, Lab>;
   idempotency: Map<string, StoredResponse>;
   now: () => Date;
+  /** For the sample of the passes; a test passes a seeded one. */
+  random: () => number;
 }
 
 export function createStore(seed: {
   users: User[];
   labs: Lab[];
   now?: () => Date;
+  random?: () => number;
 }): Store {
   return {
     usersByToken: new Map(seed.users.map((u) => [u.token, u])),
     labs: new Map(seed.labs.map((l) => [l.id, l])),
     idempotency: new Map(),
     now: seed.now ?? (() => new Date()),
+    random: seed.random ?? Math.random,
   };
 }

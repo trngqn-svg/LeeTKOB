@@ -106,7 +106,8 @@ A lab can be published only when all of these hold:
 - If the lab has a deadline, the deadline has passed. A lab without a deadline skips this
   check. The deadline is set when the lab is created and is not part of this contract.
   Otherwise: `deadline-not-passed`.
-- Every review item of the lab has a decision. Otherwise: `reviews-pending`.
+- Every review item of the lab has a decision, including the sample of the passes drawn
+  just before the check (see "The sample of the passes"). Otherwise: `reviews-pending`.
 - No submission of the lab is `queued` or `running`. Otherwise: `reviews-pending`. A
   submission that is still waiting has no review item yet, so counting only the items
   would let a lab be published while a submission has not even been judged.
@@ -123,6 +124,19 @@ judging failed are the team's own addition.
 The checks and the publication happen in one transaction, so a submission cannot start
 or finish judging between them. A submission that finishes judging after the lab is
 published writes nothing (see "What happens when it succeeds").
+
+## The sample of the passes
+
+Once judging is over (the deadline has passed or the lab has none, no submission is
+`queued` or `running`, and the lab is not published), the server draws the sample of the
+passes: it adds review items with reason `sample` until there are **ceil(10%)** of the
+lab's `pass` verdicts, picked uniformly at random among the passes that have no item, not
+the first ones (brief section 3, FAQ-10). The draw happens when a TA reads
+[`GET /labs/{labId}/review-queue`](review-queue.md) and at the start of Publish, in its
+own transaction. Drawing again adds nothing unless new passes arrived.
+
+So a lab whose passes were never sampled is refused the first time with
+`reviews-pending`: the drawn items are pending and the TA must decide them first.
 
 ## Errors
 

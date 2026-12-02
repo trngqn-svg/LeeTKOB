@@ -22,8 +22,9 @@ const worker = startWorker(
     now: () => new Date(),
     runInSandbox,
     judgeConstraints,
-    // Each pass is drawn for the TA's sample with a 10 percent chance (brief section 3).
-    samplePass: () => Math.random() < 0.1,
+    // The sample of the passes is drawn by the API once judging is over (src/db/sample.ts),
+    // so the worker samples none. shortcut: per-pass hook kept for its tests, remove after PA#4.
+    samplePass: () => false,
   },
   { pollMs: 1000 },
 );

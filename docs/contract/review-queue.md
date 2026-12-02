@@ -131,6 +131,12 @@ Every Accepted submission appears with **all** its verdicts, including a complia
 whose verdicts are all `pass` and none of them sampled. The PA#3 rubric (criterion 1)
 expects the queue to show each submission and each constraint.
 
+Once judging is over, reading the queue first draws the sample of the passes: ceil(10%)
+of the lab's `pass` verdicts get a review item with reason `sample`, picked at random by
+the server, not the first ones. The rules are in
+[`publish-lab.md`, "The sample of the passes"](publish-lab.md#the-sample-of-the-passes).
+`summary.pendingReviews` counts the drawn items.
+
 #### Each verdict
 
 | Field            | Type                                       | Meaning                                                                                                                                                                                |

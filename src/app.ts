@@ -66,8 +66,8 @@ export function buildApp(store: Store, db?: DatabaseSync) {
     registerLogin(app, db, store.now);
     registerLabs(app, db, store.now);
     registerSubmissions(app, db, store.now);
-    registerReview(app, db, store.now);
-    registerPublish(app, db, store.now);
+    registerReview(app, db, store.now, store.random);
+    registerPublish(app, db, store.now, store.random);
   }
   return app;
 }

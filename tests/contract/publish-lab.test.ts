@@ -132,9 +132,14 @@ function addSubmission(
 
 /**
  * A judged submission, finished by the worker queue's own finishJob. "pending" leaves one
- * pending review item (an unsure verdict); "clean" leaves none.
+ * pending review item (an unsure verdict); "clean" leaves none: its pass is already in the
+ * sample and decided, so the server's draw adds nothing for it. "unsampled" is a pass with
+ * no item, which the server's draw may pick.
  */
-function addJudged(labId: string, kind: "pending" | "clean"): number | null {
+function addJudged(
+  labId: string,
+  kind: "pending" | "clean" | "unsampled",
+): number | null {
   const id = addSubmission(labId, "queued");
   db.prepare(
     "UPDATE submissions SET status = 'running', locked_by = ?, lease_until = '2026-11-10T15:00:00.000Z', attempts = 1 WHERE id = ?",
@@ -164,10 +169,19 @@ function addJudged(labId: string, kind: "pending" | "clean"): number | null {
             modelCall: null,
           },
     ],
-    samplePass: () => false,
+    samplePass: () => kind === "clean",
   });
   expect(done).toBe(true);
-  if (kind === "clean") return null;
+  if (kind === "unsampled") return null;
+  if (kind === "clean") {
+    const item = db
+      .prepare(
+        "SELECT r.id FROM review_items r JOIN verdicts v ON v.id = r.verdict_id WHERE v.submission_id = ?",
+      )
+      .get(id) as { id: number };
+    decideItem(item.id);
+    return null;
+  }
   return (
     db
       .prepare(
@@ -499,6 +513,69 @@ describe("body rules → validation-failed", () => {
       "unsupported-media-type",
       lab,
     );
+  });
+});
+
+describe("the sample of the passes (contract: The sample of the passes)", () => {
+  const sampleItems = (labId: string) =>
+    db
+      .prepare(
+        "SELECT id, status FROM review_items WHERE lab_id = ? AND reason = 'sample' ORDER BY id",
+      )
+      .all(labId) as { id: number; status: string }[];
+
+  it("draws ceil(10%) of the passes, refuses with reviews-pending, then publishes once the TA decided them", async () => {
+    const lab = await newLab();
+    for (let i = 0; i < 11; i++) addJudged(lab, "unsampled");
+    expect(sampleItems(lab)).toEqual([]);
+
+    const problem = expectProblem(
+      await publish(lab, { key: "sample-1" }),
+      "reviews-pending",
+      lab,
+    );
+    // ceil(11 / 10) = 2, drawn by the server and kept although Publish was refused.
+    expect(problem).toMatchObject({ pendingCount: 2, pendingReviews: 2 });
+    const drawn = sampleItems(lab);
+    expect(drawn).toHaveLength(2);
+    expect(published(lab)).toBeNull();
+
+    // A second refused call draws nothing more.
+    expectProblem(
+      await publish(lab, { key: "sample-2" }),
+      "reviews-pending",
+      lab,
+    );
+    expect(sampleItems(lab)).toHaveLength(2);
+
+    for (const item of drawn) decideItem(item.id);
+    expect((await publish(lab, { key: "sample-3" })).statusCode).toBe(201);
+  });
+
+  it("is drawn when the TA reads the review queue, and counted in pendingReviews", async () => {
+    const lab = await newLab();
+    for (let i = 0; i < 3; i++) addJudged(lab, "unsampled");
+    const res = await app.inject({
+      method: "GET",
+      url: `/labs/${lab}/review-queue`,
+      headers: { authorization: `Bearer ${tokens.ta1}` },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().summary.pendingReviews).toBe(1);
+    expect(sampleItems(lab)).toHaveLength(1);
+  });
+
+  it("draws nothing before the deadline or while a submission is still being judged", async () => {
+    const early = await newLab({ deadline: "2026-11-11T00:00:00Z" });
+    addJudged(early, "unsampled");
+    expectProblem(await publish(early), "deadline-not-passed", early);
+    expect(sampleItems(early)).toEqual([]);
+
+    const busy = await newLab();
+    addJudged(busy, "unsampled");
+    addSubmission(busy, "queued");
+    expectProblem(await publish(busy), "reviews-pending", busy);
+    expect(sampleItems(busy)).toEqual([]);
   });
 });
 
