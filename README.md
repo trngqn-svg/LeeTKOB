@@ -88,7 +88,8 @@ LeeTKOB/
 │   │   ├── migrations/        # One .sql file per schema change (001 is the whole schema)
 │   │   ├── cli.ts             # npm run db:migrate and npm run db:seed
 │   │   ├── seed.ts            # The test accounts and classes
-│   │   └── queue.ts           # The queue statements: claim, heartbeat, release, finish
+│   │   ├── queue.ts           # The queue statements: claim, heartbeat, release, finish
+│   │   └── sample.ts          # The server's draw of ceil(10%) of a lab's passes for the TA
 │   ├── judge/
 │   │   ├── types.ts           # Shared types: constraint, verdict, model client, sandbox
 │   │   ├── sandbox.ts         # Compiles and runs a submission in Docker, with the nine minimums

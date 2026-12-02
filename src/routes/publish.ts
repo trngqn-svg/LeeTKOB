@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { FastifyInstance } from "fastify";
 import { authenticate, isMember } from "../auth.ts";
+import { drawPassSample } from "../db/sample.ts";
 import { sendProblem } from "../problems.ts";
 
 const KEY_FORMAT = /^[A-Za-z0-9_-]{1,64}$/;
@@ -60,6 +61,7 @@ export function registerPublish(
   app: FastifyInstance,
   db: DatabaseSync,
   now: () => Date,
+  random: () => number,
 ) {
   const findLab = db.prepare(
     "SELECT class_id, deadline FROM labs WHERE id = ?",
@@ -165,6 +167,9 @@ export function registerPublish(
           .type("application/json")
           .send(stored.body);
       }
+
+      // Its own transaction, so a refusal below does not undo the draw.
+      drawPassSample(db, labId, at, random);
 
       // The checks and the publication in one transaction: no submission can start or
       // finish judging, and no review item can be decided, between them.

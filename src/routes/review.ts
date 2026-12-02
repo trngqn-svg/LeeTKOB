@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { FastifyInstance } from "fastify";
 import { authenticate, isMember } from "../auth.ts";
+import { drawPassSample } from "../db/sample.ts";
 import { sendProblem } from "../problems.ts";
 import { escapePointer, type FieldError } from "./publish.ts";
 
@@ -8,6 +9,7 @@ export function registerReview(
   app: FastifyInstance,
   db: DatabaseSync,
   now: () => Date,
+  random: () => number,
 ) {
   const findLab = db.prepare("SELECT class_id, status FROM labs WHERE id = ?");
   // The same three numbers Publish counts (ARCHITECTURE section 4.3).
@@ -93,6 +95,9 @@ export function registerReview(
         "No lab with this id is in your classes.",
       );
     }
+
+    // Once judging is over, the server draws the sample of the passes (brief section 3).
+    drawPassSample(db, labId, now(), random);
 
     const verdicts = new Map<string, unknown[]>();
     for (const v of findVerdicts.all(labId) as unknown as VerdictRow[]) {
