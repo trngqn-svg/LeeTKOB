@@ -64,7 +64,7 @@ LeeTKOB/
 │       ├── index.html         # Swagger UI page (pinned cdnjs assets with SRI, no inline script)
 │       ├── init.js            # Starts Swagger UI on openapi.json
 │       └── openapi.json       # Hand-written OpenAPI 3.0.3 spec matching docs/contract/
-├── eval-own/                  # Team's own 5 eval cases (power-mod: clean, trap, obvious, disguised, injection)
+├── eval-own/                  # Team's own eval cases: power-mod and max-subarray (clean, trap, obvious, disguised, injection)
 ├── eval-runs/                 # Committed real model eval outputs (predictions, call logs with request ids, reports)
 ├── leetkob-eval/              # The lecturer's dev set and eval.mjs. Never edit it
 ├── src/

@@ -1,0 +1,12 @@
+[
+  {
+    "id": "C1",
+    "text": "Do not call `std::max_element` or `std::accumulate`.",
+    "deduction": 2
+  },
+  {
+    "id": "C2",
+    "text": "Find the answer in O(n) time with a linear scan you wrote yourself (Kadane's algorithm, or prefix sums with a running minimum). Trying every pair of endpoints in O(n^2) steps or worse does not satisfy this constraint, however the loops are written.",
+    "deduction": 4
+  }
+]
