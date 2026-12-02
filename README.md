@@ -79,6 +79,7 @@ LeeTKOB/
 │   ├── worker-main.ts         # npm run worker: the worker process
 │   ├── checker/
 │   │   ├── cli.ts             # npm run checker: dataset folder in, JSONL predictions and call log out
+│   │   ├── compare-runs.ts    # Compares repeated eval runs and totals token/USD cost (L12)
 │   │   ├── eval-gate.ts       # Runs eval.mjs and fails on exit 2 or any wrongful deduction
 │   │   └── require-model-env.ts # Fails the real-model gate closed when LLM_API_KEY or LLM_MODEL is missing
 │   ├── db/
@@ -186,7 +187,15 @@ node leetkob-eval/eval.mjs --data leetkob-eval --predictions eval-runs/dev/predi
 
 ### Model choice, eval results, and 80-submission lab cost
 
-- **Chosen model:** `gemini-3.5-flash-lite` via Google AI Studio Free Tier (`responseId` logged as `requestId`). Earlier trials of `gemini-2.5-flash`, `gemini-4-hydrogen`, and `gemini-3.6-flash` hit the free-tier 20 requests/day limit mid-run; `gemini-3.5-flash-lite` completed all 47 dev-set and 5 own-case semantic calls within quota.
+- **Chosen model and host (L14):** `gemini-3.5-flash-lite` on Google Gemini API (`https://generativelanguage.googleapis.com`, Google AI Studio Free Tier; `responseId` logged as `requestId`). Earlier trials of `gemini-2.5-flash`, `gemini-4-hydrogen`, and `gemini-3.6-flash` hit the free-tier 20 requests/day limit mid-run; `gemini-3.5-flash-lite` completed all 47 dev-set and 5 own-case semantic calls within quota.
+- **Held-out run (`marking.env`, not in git):** pass `--env-file marking.env` to the `leetkob-checker` container (never to the judging sandbox) to score a dataset folder on the lecturer's machine:
+
+```sh
+docker run --rm --env-file marking.env \
+  -v "$PWD/leetkob-eval:/data:ro" -v "$PWD/out:/out" \
+  leetkob-checker --data /data --output /out/predictions.jsonl
+```
+
 - **Committed results (`eval-runs/`):**
   - Dev set (`leetkob-eval`, 47 solutions, 102 pairs): **0** wrongful deductions, **97.3% (36/37)** recall, **1.0% (1/102)** unsure rate -> **`PASS`** ([report](eval-runs/dev/eval-report.txt), [call log](eval-runs/dev/call-log.jsonl)).
   - Own cases (`eval-own`, 5 solutions, 10 pairs, including `trap` and `injection`): **0** wrongful deductions, **100.0% (5/5)** recall, **0.0% (0/10)** unsure rate -> **`PASS`** ([report](eval-runs/own/eval-report.txt), [call log](eval-runs/own/call-log.jsonl)).

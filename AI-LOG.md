@@ -406,3 +406,22 @@ The model and its cost, for criterion 4: `gemini-3.5-flash-lite` on the Gemini f
 Changed: the first draft of `PA3.md` described the walk-through on our own problem (`power-mod`); the rubric names `sort-merge` with a compliant, a violation and an injection solution, so the walk-through was run again that way and `PA3.md` reports that run. The first run of the script timed out on the network from the laptop while the worker was stopped; the worker was started again at once, and the run repeated.
 Rejected: claiming full marks on criteria 7 and 8: one commit (`37d25dd`) mixes the checker and the own eval cases, and some log entries say "Changed: none".
 By hand: (to fill in) agree the marks with the whole team, and fill in the video link and the test password in `PA3.md`.
+
+## 2026-12-02 — PA#4 eval gate, guardrails (L13), own eval cases (L10–L11), and repeated runs (L8–L14)
+
+Tool: Antigravity (Claude Opus / Gemini).
+Asked for: implement Loc's PA#4 tasks (`L8`–`L14`): the real-model strict eval gate in CI, fail-closed missing-key check, comment-only evidence guardrail fix, new `eval-own/` problem and red-then-fixed PR, three repeated dev-set runs with CI cost, and `marking.env` / model host documentation.
+Kept:
+
+- **L13 (PR #39):** `tests/unit/guardrails.test.ts` test (`f3c7c6a`, verified red before the fix) and `strippedLine.trim() === ""` guard in `src/judge/guardrails.ts` (`6aafc9e`).
+- **L8–L9 (PR #40):** `src/checker/require-model-env.ts` + unit tests (`52293de`), `.github/workflows/ci.yml` real-model `checker` job running `eval-gate.ts --strict` on the runner (keeping `checker-offline` with `MODEL_OFF=1` and `--network none`), and `PA4.md`.
+- **L10–L11 (PR #41):** `eval-own/problems/max-subarray/` (`s01`–`s06`) and `power-mod/s06` committed first (`0fdbb49`, `4ea4653`), which failed `ci/checker` on CI (run `46826504774`, recall 81.8%), followed by the generic complexity-check prompt update in `src/judge/guardrails.ts` (`3b43d7c`).
+- **L12 & L14 (PR4):** `src/checker/compare-runs.ts` + tests, 3 repeated dev-set runs on `4d05d76`, `marking.env` (git-ignored), and model host + `--env-file marking.env` instructions in `README.md`.
+  Changed:
+- CI `MODEL_DELAY_MS` was raised from `1000` (26 rate-limit errors in PR #40 run 1) to `2500` (2 errors in `eval-own` right after `leetkob-eval`) to `3500` with a 15s pause between datasets (`c36add4`), which passed 8/8 checks.
+- Removed `if: ${{ !cancelled() }}` from the `own cases` step in `.github/workflows/ci.yml` so a failed `require-model-env` or `dev set` step fails fast without sleeping 15s.
+- Local 3-run `MODEL_DELAY_MS=3000` hit free-tier 429 limits (`5`, `14`, `30` errors across runs 1–3), so the 3 runs were repeated at `MODEL_DELAY_MS=4500` with 30s pauses.
+  Rejected:
+- Passing `LLM_API_KEY` into a Docker container in CI (kept `tsx` directly on the runner so no container ever receives a secret).
+- Artificially breaking `src/` to fake L11 (used real disguised complexity violations in `eval-own/` that tripped up the model).
+  By hand: set `LLM_API_KEY` and `LLM_MODEL` in repository secrets, reviewed the `eval-own/` labels and the final diff of PR4 before pushing, and prepared `marking.env` beside the submission zip (outside git).

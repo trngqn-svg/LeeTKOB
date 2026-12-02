@@ -133,7 +133,6 @@ jobs:
             --predictions "$OUT_DIR/dev-predictions.jsonl" \
             --json "$OUT_DIR/dev-summary.json"
       - name: own cases (eval-own)
-        if: ${{ !cancelled() }}
         run: |
           sleep 15
           npx tsx src/checker/cli.ts --data eval-own \
