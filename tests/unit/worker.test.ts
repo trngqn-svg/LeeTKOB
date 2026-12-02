@@ -256,6 +256,8 @@ describe("workOnce", () => {
             },
           ],
           sourceCode: SOURCE,
+          // What the lab's model calls cost so far, for the cost cap (T10). A number, not an identity.
+          labSpentUsd: 0,
         },
       ],
     ]);
