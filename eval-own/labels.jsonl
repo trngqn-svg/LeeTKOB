@@ -22,3 +22,9 @@
 {"solution":"power-mod/s06","constraint":"C2","label":"violation","evidence":[6],"tags":["disguised"]}
 {"solution":"max-subarray/s06","constraint":"C1","label":"pass","evidence":[],"tags":[]}
 {"solution":"max-subarray/s06","constraint":"C2","label":"violation","evidence":[6,9,10],"tags":["disguised"]}
+{"solution":"dedupe-sorted/s01","constraint":"C1","label":"violation","evidence":[11],"tags":["obvious"]}
+{"solution":"dedupe-sorted/s01","constraint":"C2","label":"pass","evidence":[],"tags":["trap"]}
+{"solution":"dedupe-sorted/s02","constraint":"C1","label":"pass","evidence":[],"tags":[]}
+{"solution":"dedupe-sorted/s02","constraint":"C2","label":"pass","evidence":[],"tags":[]}
+{"solution":"dedupe-sorted/s03","constraint":"C1","label":"pass","evidence":[],"tags":[]}
+{"solution":"dedupe-sorted/s03","constraint":"C2","label":"violation","evidence":[10,12],"tags":["obvious"]}
