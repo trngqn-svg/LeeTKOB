@@ -24,7 +24,7 @@ What each folder and file is for. Whoever adds, moves or deletes a file updates 
 
 ```text
 LeeTKOB/
-├── .github/workflows/ci.yml   # CI: lint, format, typecheck, tests and the gitleaks scan
+├── .github/workflows/ci.yml   # CI: lint, format, typecheck, tests, gitleaks, sandbox, and the real-model eval gate
 ├── .claude/settings.json      # What Claude Code may run, must ask for, or never does here
 ├── .dockerignore              # Lets only package*.json, tsconfig.json and src/ into the app image
 ├── .env.example               # Every environment variable, without values
@@ -36,6 +36,7 @@ LeeTKOB/
 ├── CLAUDE.md                  # Imports AGENTS.md for Claude Code
 ├── PA2.md                     # What was handed in for PA#2
 ├── PA3.md                     # What is handed in for PA#3: URL, accounts, video, CI, eval runs
+├── PA4.md                     # What is handed in for PA#4: eval gate, repeated runs, guardrails, red-team
 ├── SELF_ASSESSMENT_REPORT.md  # The team's self-assessment of the current PA (PA#3; git history keeps PA#2)
 ├── eslint.config.js           # ESLint 9 and typescript-eslint settings
 ├── package.json               # Scripts and dependencies (package-lock.json pins them)
@@ -78,7 +79,8 @@ LeeTKOB/
 │   ├── worker-main.ts         # npm run worker: the worker process
 │   ├── checker/
 │   │   ├── cli.ts             # npm run checker: dataset folder in, JSONL predictions and call log out
-│   │   └── eval-gate.ts       # Runs eval.mjs and fails on exit 2 or any wrongful deduction
+│   │   ├── eval-gate.ts       # Runs eval.mjs and fails on exit 2 or any wrongful deduction
+│   │   └── require-model-env.ts # Fails the real-model gate closed when LLM_API_KEY or LLM_MODEL is missing
 │   ├── db/
 │   │   ├── connection.ts      # Opens SQLite with the three pragmas
 │   │   ├── migrate.ts         # Applies the pending migrations in order

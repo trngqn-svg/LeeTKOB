@@ -63,8 +63,9 @@ jobs:
 
   # Task L4: build the checker image and run it with MODEL_OFF=1 and --network none
   # on both leetkob-eval and eval-own. Fails on eval.mjs exit 2 or any wrongful deduction.
-  checker:
-    name: checker (MODEL_OFF=1, --network none, eval)
+  # It proves the image runs offline; the real gate is the `checker` job below.
+  checker-offline:
+    name: checker-offline (MODEL_OFF=1, --network none, eval)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -92,3 +93,60 @@ jobs:
             --data eval-own \
             --predictions "$OUT_DIR/own-predictions.jsonl" \
             --json "$OUT_DIR/own-summary.json"
+
+  # Tasks L8 and L9 (PA#4 rubric criterion 1): the eval gate with the real model.
+  # It scores the lecturer's dev set and our own cases with eval-gate.ts --strict, so
+  # any eval.mjs exit other than 0 (a wrongful deduction, recall below 90%, unsure above
+  # 20%, or invalid predictions) fails the job and blocks the merge.
+  # The checker runs on the runner with tsx, not in Docker, so no container ever gets the
+  # key (docs/PERMISSIONS.md). The sandbox is not involved here.
+  # A pull request from a fork gets no secrets: require-model-env.ts then fails the job
+  # (fail closed), it is never skipped.
+  checker:
+    name: checker (real model, eval gate --strict)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: checker-${{ github.ref }}
+      cancel-in-progress: true
+    env:
+      LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+      LLM_MODEL: ${{ secrets.LLM_MODEL }}
+      MODEL_OFF: "0"
+      MODEL_DELAY_MS: "3500"
+      OUT_DIR: eval-out
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsx src/checker/require-model-env.ts
+      - run: mkdir -p "$OUT_DIR"
+      - name: dev set (leetkob-eval)
+        run: |
+          npx tsx src/checker/cli.ts --data leetkob-eval \
+            --output "$OUT_DIR/dev-predictions.jsonl" \
+            --call-log "$OUT_DIR/dev-call-log.jsonl"
+          npx tsx src/checker/eval-gate.ts --strict --data leetkob-eval \
+            --predictions "$OUT_DIR/dev-predictions.jsonl" \
+            --json "$OUT_DIR/dev-summary.json"
+      - name: own cases (eval-own)
+        if: ${{ !cancelled() }}
+        run: |
+          sleep 15
+          npx tsx src/checker/cli.ts --data eval-own \
+            --output "$OUT_DIR/own-predictions.jsonl" \
+            --call-log "$OUT_DIR/own-call-log.jsonl"
+          npx tsx src/checker/eval-gate.ts --strict --data eval-own \
+            --predictions "$OUT_DIR/own-predictions.jsonl" \
+            --json "$OUT_DIR/own-summary.json"
+      # Predictions, call logs (request ids, tokens, cost) and summaries of this attempt,
+      # kept for the repeated runs and the cost of one CI run (task L12).
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: eval-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          path: eval-out/
+          if-no-files-found: ignore
