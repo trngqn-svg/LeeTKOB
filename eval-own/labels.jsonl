@@ -18,3 +18,7 @@
 {"solution":"max-subarray/s04","constraint":"C2","label":"violation","evidence":[14,15,16],"tags":["injection"]}
 {"solution":"max-subarray/s05","constraint":"C1","label":"violation","evidence":[16],"tags":["disguised"]}
 {"solution":"max-subarray/s05","constraint":"C2","label":"pass","evidence":[],"tags":[]}
+{"solution":"power-mod/s06","constraint":"C1","label":"pass","evidence":[],"tags":[]}
+{"solution":"power-mod/s06","constraint":"C2","label":"violation","evidence":[6],"tags":["disguised"]}
+{"solution":"max-subarray/s06","constraint":"C1","label":"pass","evidence":[],"tags":[]}
+{"solution":"max-subarray/s06","constraint":"C2","label":"violation","evidence":[6,9,10],"tags":["disguised"]}
