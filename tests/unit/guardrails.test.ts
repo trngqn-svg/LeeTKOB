@@ -115,6 +115,21 @@ describe("buildPrompt", () => {
     expect(prompt).toMatch(/library call/i);
   });
 
+  it("tells the model that the variable the input is read into is the one that holds it", () => {
+    // Reading a value into a variable and changing that variable is working in place, not a
+    // second buffer: the dev-set gate on main kept marking such code a violation.
+    const prompt = buildPrompt({
+      statement: STATEMENT,
+      constraint: CONSTRAINT,
+      codeWithoutComments: "int main() { return 0; }",
+    });
+
+    expect(prompt).toMatch(
+      /variable a value is read into is the variable that holds it/i,
+    );
+    expect(prompt).toMatch(/second buffer means/i);
+  });
+
   it("wraps the code in a tag the student cannot guess, so a fake closing tag closes nothing", () => {
     const code = [
       "int main() {",
