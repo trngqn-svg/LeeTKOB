@@ -57,54 +57,69 @@ export function createGeminiModelClient(options: {
   model: string;
   baseUrl?: string;
   fetchFn?: typeof fetch;
+  /**
+   * Waits before each new try after HTTP 429 or 5xx, which the API sends for a short
+   * overload or the per-minute limit. Empty (the default) means no retry. The caller's
+   * timeout still bounds the whole call, so a retry never outlives it.
+   */
+  retryDelaysMs?: number[];
 }): ModelClient {
   const baseUrl = (options.baseUrl ?? DEFAULT_GEMINI_BASE_URL).replace(
     /\/+$/,
     "",
   );
   const fetchImpl = options.fetchFn ?? fetch;
+  const retryDelaysMs = options.retryDelaysMs ?? [];
 
   return {
     provider: "google-gemini",
     model: options.model,
     async complete(prompt: string, signal: AbortSignal): Promise<ModelReply> {
       const url = `${baseUrl}/v1beta/models/${encodeURIComponent(options.model)}:generateContent`;
-      const response = await fetchImpl(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": options.apiKey,
-        },
-        body: JSON.stringify({
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0,
-            responseMimeType: "application/json",
-            responseSchema: {
-              type: "OBJECT",
-              properties: {
-                verdict: {
-                  type: "STRING",
-                  enum: ["pass", "violation", "unsure"],
-                },
-                evidence: {
-                  type: "ARRAY",
-                  items: {
-                    type: "OBJECT",
-                    properties: {
-                      line: { type: "INTEGER" },
-                      text: { type: "STRING" },
+      const send = () =>
+        fetchImpl(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": options.apiKey,
+          },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0,
+              responseMimeType: "application/json",
+              responseSchema: {
+                type: "OBJECT",
+                properties: {
+                  verdict: {
+                    type: "STRING",
+                    enum: ["pass", "violation", "unsure"],
+                  },
+                  evidence: {
+                    type: "ARRAY",
+                    items: {
+                      type: "OBJECT",
+                      properties: {
+                        line: { type: "INTEGER" },
+                        text: { type: "STRING" },
+                      },
+                      required: ["line", "text"],
                     },
-                    required: ["line", "text"],
                   },
                 },
+                required: ["verdict", "evidence"],
               },
-              required: ["verdict", "evidence"],
             },
-          },
-        }),
-        signal,
-      });
+          }),
+          signal,
+        });
+
+      let response = await send();
+      for (const delayMs of retryDelaysMs) {
+        if (response.status !== 429 && response.status < 500) break;
+        await waitOrAbort(delayMs, signal);
+        response = await send();
+      }
 
       if (!response.ok) {
         // Never leak the API key in error messages.
@@ -141,6 +156,22 @@ export function createGeminiModelClient(options: {
       };
     },
   };
+}
+
+/** Resolves after ms, or rejects with an AbortError as soon as the signal aborts. */
+function waitOrAbort(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const abort = () => {
+      clearTimeout(timer);
+      reject(new DOMException("Model call aborted", "AbortError"));
+    };
+    if (signal.aborted) return abort();
+    const timer = setTimeout(() => {
+      signal.removeEventListener("abort", abort);
+      resolve();
+    }, ms);
+    signal.addEventListener("abort", abort, { once: true });
+  });
 }
 
 /** Creates an in-memory fake model client for tests. */

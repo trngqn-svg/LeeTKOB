@@ -209,6 +209,8 @@ export function createPipelineFromEnv(env: Env): JudgeConstraints {
   const modelClient = createGeminiModelClient({
     apiKey: config.apiKey,
     model: config.model,
+    // 2 s, 4 s, 8 s: 14 s of waiting fits inside the default 20 s timeout.
+    retryDelaysMs: [2000, 4000, 8000],
   });
   return createPipeline({
     modelOff: false,

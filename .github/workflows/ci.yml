@@ -106,14 +106,18 @@ jobs:
     name: checker (real model, eval gate --strict)
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # One real-model run at a time for the whole repository: every run uses the same key,
+    # and two runs side by side went over the free tier's requests per minute (HTTP 429,
+    # each call then unsure). Runs wait in line and are never cancelled half-way.
     concurrency:
-      group: checker-${{ github.ref }}
-      cancel-in-progress: true
+      group: checker-real-model
+      cancel-in-progress: false
     env:
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
       LLM_MODEL: ${{ secrets.LLM_MODEL }}
       MODEL_OFF: "0"
-      MODEL_DELAY_MS: "3500"
+      # About 10 calls per minute, under the free tier's per-minute limit with room to spare.
+      MODEL_DELAY_MS: "6000"
       OUT_DIR: eval-out
     steps:
       - uses: actions/checkout@v4
@@ -141,6 +145,23 @@ jobs:
           npx tsx src/checker/eval-gate.ts --strict --data eval-own \
             --predictions "$OUT_DIR/own-predictions.jsonl" \
             --json "$OUT_DIR/own-summary.json"
+      # Shows why calls failed, so a red gate from HTTP 429 is not taken for a checker bug:
+      # errors spread between ok calls point to the per-minute limit, errors to the end of
+      # the run to the daily quota. Read-only: it reports and never changes the result.
+      - name: model call outcomes
+        if: ${{ !cancelled() }}
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            for (const f of ["dev-call-log.jsonl", "own-call-log.jsonl"]) {
+              const p = process.env.OUT_DIR + "/" + f;
+              if (!fs.existsSync(p)) { console.log(f + ": no file"); continue; }
+              const calls = fs.readFileSync(p, "utf8").split(String.fromCharCode(10)).filter(Boolean).map((l) => JSON.parse(l));
+              const count = {};
+              for (const c of calls) count[c.outcome] = (count[c.outcome] ?? 0) + 1;
+              console.log(f + ": " + JSON.stringify(count));
+              console.log("  " + calls.map((c) => (c.outcome === "ok" ? "." : "E")).join(""));
+            }'
       # Predictions, call logs (request ids, tokens, cost) and summaries of this attempt,
       # kept for the repeated runs and the cost of one CI run (task L12).
       - uses: actions/upload-artifact@v4

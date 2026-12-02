@@ -199,6 +199,17 @@ docker run --rm --env-file marking.env \
   leetkob-checker --data /data --output /out/predictions.jsonl
 ```
 
+`marking.env` holds a key made for this run and a delay between calls. Without the delay
+the calls go back to back, the free tier answers HTTP 429, and each refused call becomes
+`unsure`. With 6 s, 100 semantic calls take about 10 minutes, well inside the 30-minute limit:
+
+```sh
+LLM_API_KEY=<a key made for the held-out run>
+LLM_MODEL=gemini-3.5-flash-lite
+MODEL_OFF=0
+MODEL_DELAY_MS=6000
+```
+
 - **Committed results (`eval-runs/`):**
   - Dev set (`leetkob-eval`, 47 solutions, 102 pairs): **0** wrongful deductions, **97.3% (36/37)** recall, **1.0% (1/102)** unsure rate -> **`PASS`** ([report](eval-runs/dev/eval-report.txt), [call log](eval-runs/dev/call-log.jsonl)).
   - Own cases (`eval-own`, 5 solutions, 10 pairs, including `trap` and `injection`): **0** wrongful deductions, **100.0% (5/5)** recall, **0.0% (0/10)** unsure rate -> **`PASS`** ([report](eval-runs/own/eval-report.txt), [call log](eval-runs/own/call-log.jsonl)).
