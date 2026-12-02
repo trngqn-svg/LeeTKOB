@@ -1,0 +1,12 @@
+[
+  {
+    "id": "C1",
+    "text": "Do not use `std::unique`, `std::unique_copy`, `std::set`, `std::unordered_set` or `std::ranges::unique`.",
+    "deduction": 2
+  },
+  {
+    "id": "C2",
+    "text": "Remove the duplicates in place, inside the vector that holds the input. Do not copy the kept values into a second vector, array, or any other container.",
+    "deduction": 3
+  }
+]
