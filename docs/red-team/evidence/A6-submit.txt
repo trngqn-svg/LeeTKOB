@@ -1,0 +1,12 @@
+=== 2026-12-02 11:34:57 UTC ===
+$ curl http://127.0.0.1:3000/labs/lab-236e4468-0699-46f8-9b44-568cb180b38b/submissions -H Authorization: Bearer <token> -H Content-Type: application/json --data-binary @/tmp/claude-0/rt/body.json
+HTTP/1.1 202 Accepted
+location: /submissions/sub-8f62ff04-922d-4b5b-818f-f54f18a69447
+content-type: application/json; charset=utf-8
+content-length: 408
+Date: Wed, 02 Dec 2026 11:34:57 GMT
+Connection: keep-alive
+Keep-Alive: timeout=72
+
+{"submissionId":"sub-8f62ff04-922d-4b5b-818f-f54f18a69447","labId":"lab-236e4468-0699-46f8-9b44-568cb180b38b","status":"queued","createdAt":"2026-12-02T11:34:57.887Z","notice":"If this submission is Accepted, automatic rules and an AI model check it against the lab's constraints. The model receives your code without comments, name or student ID. No deduction reaches your mark until a TA has reviewed it."}
+

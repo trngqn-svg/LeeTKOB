@@ -62,6 +62,7 @@ LeeTKOB/
 │   ├── contract/              # One file per endpoint: the behaviour the tests copy
 │   ├── pa2/                   # Screenshots of the branch protection for PA#2
 │   ├── pa4/                   # Screenshots of the branch protection for PA#4: code owners and required checks
+│   ├── red-team/              # PA#4 red-team: the attack kit, the dry-run report on our own code and its logs
 │   └── swagger/               # Static Swagger UI page and OpenAPI 3.0.3 spec for the demo
 │       ├── index.html         # Swagger UI page (pinned cdnjs assets with SRI, no inline script)
 │       ├── init.js            # Starts Swagger UI on openapi.json

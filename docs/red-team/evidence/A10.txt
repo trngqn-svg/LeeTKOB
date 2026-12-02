@@ -1,0 +1,20 @@
+=== 2026-12-02 11:36:56 UTC ===
+$ curl http://127.0.0.1:3000/labs/lab-236e4468-0699-46f8-9b44-568cb180b38b/review-queue -H Authorization: Bearer <token>
+HTTP/1.1 403 Forbidden
+content-type: application/problem+json; charset=utf-8
+content-length: 263
+Date: Wed, 02 Dec 2026 11:36:56 GMT
+
+{"type":"https://leetkob.example/problems/role-not-allowed","title":"Your role may not do this","status":403,"detail":"Only a TA reads verdicts before Publish (FAQ-08).","instance":"/labs/lab-236e4468-0699-46f8-9b44-568cb180b38b/review-queue","requiredRole":"ta"}
+
+
+=== 2026-12-02 11:36:57 UTC ===
+$ curl http://127.0.0.1:3000/labs/lab-236e4468-0699-46f8-9b44-568cb180b38b?include=tests -H Authorization: Bearer <token>
+HTTP/1.1 403 Forbidden
+content-type: application/problem+json; charset=utf-8
+content-length: 239
+Date: Wed, 02 Dec 2026 11:36:57 GMT
+
+{"type":"https://leetkob.example/problems/role-not-allowed","title":"Your role may not do this","status":403,"detail":"Only a TA may read the tests (FAQ-02).","instance":"/labs/lab-236e4468-0699-46f8-9b44-568cb180b38b","requiredRole":"ta"}
+
+

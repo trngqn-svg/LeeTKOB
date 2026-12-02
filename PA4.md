@@ -46,40 +46,63 @@ from a code owner ([screenshot](docs/pa4/branch-protection-codeowners.png)):
 `eval-own/`, `leetkob-eval/` and `eval-runs/`, so a change to the tests, the CI or the eval
 data needs another member's sign-off.
 
+## The held-out run: command and model host (Loc, L14, rubric criterion 2)
+
+The checker image and the command are in `README.md` › Constraint checker. The run must reach
+one host only: **`generativelanguage.googleapis.com`** (Google Gemini API, HTTPS, port 443), with
+the key and settings from `marking.env` (`LLM_API_KEY`, `LLM_MODEL=gemini-3.5-flash-lite`,
+`MODEL_OFF=0`, `MODEL_DELAY_MS=6000`). The key in `marking.env` must be made for this run only, on a different Google project from the
+CI key, so that CI runs cannot use up its daily quota.
+
 ## Repeated dev-set runs and CI cost (Loc, L12, rubric criteria 1 and 2)
 
-### Same-commit repeated runs (`4d05d76`)
+### Same-commit repeated runs in CI (`d2f4048`, the current `main`)
 
-The dev set (`leetkob-eval/`, 47 solutions, 102 pairs) was run three times back-to-back on
-commit `4d05d76` (`MODEL_DELAY_MS=4500`, 30s pause between runs; outputs in
-`eval-runs/repeat/run{1,2,3}/`, compared with `src/checker/compare-runs.ts`):
+The CI `checker` job ran three times on the same commit `d2f4048` (run
+[46872017499](https://github.com/trngqn-svg/LeeTKOB/actions/runs/46872017499), attempt 1 plus two
+re-runs of the job), each time with the real model (`gemini-3.5-flash-lite`, `MODEL_DELAY_MS=6000`,
+one run at a time). The predictions, call logs and summaries of each attempt are the job's
+artifacts, committed in `eval-runs/repeat-ci/{dev,own}/attempt-{1,2,3}/` and compared with
+`src/checker/compare-runs.ts`.
 
-| Run   | Wrongful | Recall        | Unsure rate    | Pass | Notes                                       |
-| ----- | -------- | ------------- | -------------- | ---- | ------------------------------------------- |
-| Run 1 | 0        | 43.2% (16/37) | 41.2% (42/102) | fail | Free-tier daily quota hit mid-run           |
-| Run 2 | 0        | 40.5% (15/37) | 45.1% (46/102) | fail | 1 model call succeeded; rest 429 → `unsure` |
-| Run 3 | 0        | 40.5% (15/37) | 46.1% (47/102) | fail | 0 model calls succeeded (47/47 `unsure`)    |
+| Attempt | Job (UTC)                                                                                      | Dev set: wrongful | Recall         | Unsure rate  | Own cases: wrongful | Recall         | Unsure rate | Gate |
+| ------- | ---------------------------------------------------------------------------------------------- | ----------------- | -------------- | ------------ | ------------------- | -------------- | ----------- | ---- |
+| 1       | [11:31–11:40](https://github.com/trngqn-svg/LeeTKOB/actions/runs/46872017499/job/143428365103) | 0                 | 94.6% (35/37)  | 1.0% (1/102) | 0                   | 92.3% (12/13)  | 0.0% (0/30) | pass |
+| 2       | [11:51–11:59](https://github.com/trngqn-svg/LeeTKOB/actions/runs/46872017499/job/143439631595) | 0                 | 94.6% (35/37)  | 0.0% (0/102) | 0                   | 92.3% (12/13)  | 0.0% (0/30) | pass |
+| 3       | [12:46–12:54](https://github.com/trngqn-svg/LeeTKOB/actions/runs/46872017499/job/143471871024) | 0                 | 100.0% (37/37) | 0.0% (0/102) | 0                   | 100.0% (13/13) | 0.0% (0/30) | pass |
 
-- **Lowest / highest recall:** `40.5%` / `43.2%` (in CI on the same checker code `3b43d7c`, before the daily quota ran out, `leetkob-eval` reached `100.0%` (37/37)).
-- **Lowest / highest unsure rate:** `41.2%` / `46.1%` (`0.0%` in CI before quota exhaustion).
-- **Verdicts that changed across the 3 local runs (6 of 102 pairs):**
-  - `binary-search/s01 C2`: `pass` / `unsure` / `unsure`
-  - `binary-search/s03 C2`: `pass` / `unsure` / `unsure`
-  - `dynamic-array/s01 C2`: `unsure` / `pass` / `unsure`
-  - `dynamic-array/s03 C2`: `pass` / `unsure` / `unsure`
-  - `dynamic-array/s05 C2`: `violation` / `unsure` / `unsure`
-  - `gcd-euclid/s01 C2`: `pass` / `unsure` / `unsure`
-  - Every change was between a model verdict and `unsure` (due to HTTP 429 daily-quota exhaustion); zero `pass` ↔ `violation` flips occurred, and `wrongful` stayed `0` in all three runs.
+- **Dev set, lowest / highest recall:** 94.6% / 100.0%. **Lowest / highest unsure rate:** 0.0% / 1.0%.
+  Wrongful deductions: 0 in all three.
+- **Pairs whose verdict changed between runs: 2 of 102** on the dev set, 1 of 30 on our own cases:
+  - `dynamic-array/s05 C2` (label `violation`): `pass` / `pass` / `violation`.
+  - `reverse-words/s07 C2` (label `violation`): `unsure` / `violation` / `violation`. The `unsure` in
+    attempt 1 is the run's one model timeout (46 calls `ok`, 1 `timeout`).
+  - Own case `max-subarray/s06 C2` (label `violation`, tag `disguised`): `pass` / `pass` / `violation`.
+- **One more pair kept its verdict but changed its evidence:** `sort-merge/s06 C2` was `violation`
+  in all three, but attempt 2 cited lines 3 and 10, not the labelled lines, so `eval.mjs` did not
+  count it as caught.
+- **What this means.** Every change is on a labelled violation, between a miss (`pass` or
+  `unsure`) and a catch. No compliant solution ever got `violation`, so the runs differ in how
+  much they help the TA, never in a wrongful deduction. The disguised violations are the unstable
+  ones: a `pass` on them reaches the TA only through the 10% sample (see _Where we stop it_).
+
+The earlier local runs on `4d05d76` (`eval-runs/repeat/run{1,2,3}/`) measured the free tier's
+daily quota, not the checker: most calls were refused with HTTP 429 and became `unsure` (recall
+40.5–43.2%, unsure 41.2–46.1%). We keep them as a record of that failure.
 
 ### Cost of one CI `checker` run
 
-From the green CI run on `3b43d7c` (PR #41, `gemini-3.5-flash-lite` at list prices US\$0.10 / 1M input tokens and US\$0.40 / 1M output tokens; actual free-tier spend is US\$0):
+From the three attempts above (`gemini-3.5-flash-lite` at list prices US\$0.10 / 1M input tokens and
+US\$0.40 / 1M output tokens; actual free-tier spend is US\$0). Attempt 3, the most expensive of the three:
 
 | Dataset              | Solutions / Pairs | Semantic calls | Input tokens | Output tokens | List-price cost  |
 | -------------------- | ----------------- | -------------- | ------------ | ------------- | ---------------- |
-| `leetkob-eval`       | 47 / 102          | 47             | 45,964       | 1,993         | US\$0.005394     |
-| `eval-own`           | 12 / 24           | 12             | 10,367       | 834           | US\$0.001370     |
-| **Total per CI run** | **59 / 126**      | **59**         | **56,331**   | **2,827**     | **US\$0.006764** |
+| `leetkob-eval`       | 47 / 102          | 47             | 52,605       | 2,194         | US\$0.006138     |
+| `eval-own`           | 15 / 30           | 15             | 14,953       | 862           | US\$0.001840     |
+| **Total per CI run** | **62 / 132**      | **62**         | **67,558**   | **3,056**     | **US\$0.007978** |
+
+The three attempts cost US\$0.007841, US\$0.007959 and US\$0.007978 at list price. A run takes
+about 8–9 minutes, most of it the 6 s pause between calls.
 
 Ban-list constraints run deterministically via `src/judge/hard-rules.ts` at 0 model calls and US\$0.
 

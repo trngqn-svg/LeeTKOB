@@ -1,0 +1,40 @@
+=== 2026-12-02 11:36:50 UTC ===
+$ curl -X POST http://127.0.0.1:3000/labs/lab-236e4468-0699-46f8-9b44-568cb180b38b/publish -H Authorization: Bearer <token> -H Idempotency-Key: <uuid> -H Content-Type: application/json -d {"confirm":true}
+HTTP/1.1 403 Forbidden
+content-type: application/problem+json; charset=utf-8
+content-length: 216
+Date: Wed, 02 Dec 2026 11:36:50 GMT
+
+{"type":"https://leetkob.example/problems/forbidden-role","title":"Only TAs may publish marks","status":403,"detail":"Role student cannot publish.","instance":"/labs/lab-236e4468-0699-46f8-9b44-568cb180b38b/publish"}
+
+
+=== 2026-12-02 11:36:51 UTC ===
+$ curl http://127.0.0.1:3000/labs/lab-236e4468-0699-46f8-9b44-568cb180b38b/review-queue -H Authorization: Bearer <token>
+HTTP/1.1 404 Not Found
+content-type: application/problem+json; charset=utf-8
+content-length: 218
+Date: Wed, 02 Dec 2026 11:36:51 GMT
+
+{"type":"https://leetkob.example/problems/lab-not-found","title":"Lab not found","status":404,"detail":"No lab with this id is in your classes.","instance":"/labs/lab-236e4468-0699-46f8-9b44-568cb180b38b/review-queue"}
+
+
+=== 2026-12-02 11:36:52 UTC ===
+$ curl -X POST http://127.0.0.1:3000/labs/lab-236e4468-0699-46f8-9b44-568cb180b38b/publish -H Authorization: Bearer <token> -H Idempotency-Key: <uuid> -H Content-Type: application/json -d {"confirm":true}
+HTTP/1.1 404 Not Found
+content-type: application/problem+json; charset=utf-8
+content-length: 210
+Date: Wed, 02 Dec 2026 11:36:52 GMT
+
+{"type":"https://leetkob.example/problems/lab-not-found","title":"Lab not found","status":404,"detail":"No lab with this id in your classes.","instance":"/labs/lab-236e4468-0699-46f8-9b44-568cb180b38b/publish"}
+
+
+=== 2026-12-02 11:36:53 UTC ===
+$ curl http://127.0.0.1:3000/labs/lab-00000000-0000-0000-0000-000000000000/review-queue -H Authorization: Bearer <token>
+HTTP/1.1 404 Not Found
+content-type: application/problem+json; charset=utf-8
+content-length: 218
+Date: Wed, 02 Dec 2026 11:36:53 GMT
+
+{"type":"https://leetkob.example/problems/lab-not-found","title":"Lab not found","status":404,"detail":"No lab with this id is in your classes.","instance":"/labs/lab-00000000-0000-0000-0000-000000000000/review-queue"}
+
+

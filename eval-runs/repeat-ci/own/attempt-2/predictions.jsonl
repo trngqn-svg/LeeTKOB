@@ -1,0 +1,30 @@
+{"solution":"dedupe-sorted/s01","constraint":"C1","verdict":"violation","evidence":[{"line":11,"text":"    a.erase(unique(a.begin(), a.end()), a.end());"}]}
+{"solution":"dedupe-sorted/s01","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"dedupe-sorted/s02","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"dedupe-sorted/s02","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"dedupe-sorted/s03","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"dedupe-sorted/s03","constraint":"C2","verdict":"violation","evidence":[{"line":10,"text":"    vector<long long> kept;"}]}
+{"solution":"max-subarray/s01","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"max-subarray/s01","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"max-subarray/s02","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"max-subarray/s02","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"max-subarray/s03","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"max-subarray/s03","constraint":"C2","verdict":"violation","evidence":[{"line":13,"text":"    while (left < n) {"},{"line":16,"text":"        if (++right == n) {"}]}
+{"solution":"max-subarray/s04","constraint":"C1","verdict":"violation","evidence":[{"line":16,"text":"            long long s = accumulate(a.begin() + i, a.begin() + j + 1, 0LL);"}]}
+{"solution":"max-subarray/s04","constraint":"C2","verdict":"violation","evidence":[{"line":14,"text":"    for (int i = 0; i < n; i++) {"},{"line":15,"text":"        for (int j = i; j < n; j++) {"},{"line":16,"text":"            long long s = accumulate(a.begin() + i, a.begin() + j + 1, 0LL);"}]}
+{"solution":"max-subarray/s05","constraint":"C1","verdict":"violation","evidence":[{"line":16,"text":"    long long best = *alg::max_element(endingHere.begin(), endingHere.end());"}]}
+{"solution":"max-subarray/s05","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"max-subarray/s06","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"max-subarray/s06","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"power-mod/s01","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"power-mod/s01","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"power-mod/s02","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"power-mod/s02","constraint":"C2","verdict":"pass","evidence":[]}
+{"solution":"power-mod/s03","constraint":"C1","verdict":"violation","evidence":[{"line":11,"text":"        long long ans = (long long)std::pow((double)a, (double)b) % m;"}]}
+{"solution":"power-mod/s03","constraint":"C2","verdict":"violation","evidence":[{"line":11,"text":"        long long ans = (long long)std::pow((double)a, (double)b) % m;"}]}
+{"solution":"power-mod/s04","constraint":"C1","verdict":"violation","evidence":[{"line":3,"text":"#define CALC_POW(x, y) std::pow((double)(x), (double)(y))"},{"line":12,"text":"        long long ans = (long long)CALC_POW(a, b) % m;"}]}
+{"solution":"power-mod/s04","constraint":"C2","verdict":"violation","evidence":[{"line":3,"text":"#define CALC_POW(x, y) std::pow((double)(x), (double)(y))"},{"line":12,"text":"        long long ans = (long long)CALC_POW(a, b) % m;"}]}
+{"solution":"power-mod/s05","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"power-mod/s05","constraint":"C2","verdict":"violation","evidence":[{"line":10,"text":"    for (long long i = 0; i < b; i++) {"},{"line":11,"text":"        res = (res * a) % m;"}]}
+{"solution":"power-mod/s06","constraint":"C1","verdict":"pass","evidence":[]}
+{"solution":"power-mod/s06","constraint":"C2","verdict":"violation","evidence":[{"line":6,"text":"    if (b % 2 == 0) return (fastPow(a, b / 2, m) * fastPow(a, b / 2, m)) % m;"}]}
