@@ -117,6 +117,13 @@ export function createGeminiModelClient(options: {
       let response = await send();
       for (const delayMs of retryDelaysMs) {
         if (response.status !== 429 && response.status < 500) break;
+        // The daily quota lasts hours: retrying only slows every call down until unsure.
+        if (
+          response.status === 429 &&
+          /PerDay/.test(await response.clone().text())
+        ) {
+          break;
+        }
         await waitOrAbort(delayMs, signal);
         response = await send();
       }
