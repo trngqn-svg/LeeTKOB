@@ -4,6 +4,7 @@ dist/
 .env
 .env.*
 !.env.example
+marking.env
 .claude/settings.local.json
 *.log
 data/
