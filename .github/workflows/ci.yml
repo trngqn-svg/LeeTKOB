@@ -113,7 +113,7 @@ jobs:
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
       LLM_MODEL: ${{ secrets.LLM_MODEL }}
       MODEL_OFF: "0"
-      MODEL_DELAY_MS: "2500"
+      MODEL_DELAY_MS: "3500"
       OUT_DIR: eval-out
     steps:
       - uses: actions/checkout@v4
@@ -135,6 +135,7 @@ jobs:
       - name: own cases (eval-own)
         if: ${{ !cancelled() }}
         run: |
+          sleep 15
           npx tsx src/checker/cli.ts --data eval-own \
             --output "$OUT_DIR/own-predictions.jsonl" \
             --call-log "$OUT_DIR/own-call-log.jsonl"
