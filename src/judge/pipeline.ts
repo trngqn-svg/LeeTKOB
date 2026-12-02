@@ -16,6 +16,8 @@ export interface PipelineConfig {
   model: string;
   timeoutMs: number;
   delayMs: number;
+  /** Model spend allowed per lab, in US dollars (brief section 3, the cost cap). */
+  costCapUsd: number;
 }
 
 function nonNegativeInt(env: Env, name: string, fallback: number): number {
@@ -40,6 +42,17 @@ function positiveInt(env: Env, name: string, fallback: number): number {
   return Number(raw);
 }
 
+function nonNegativeUsd(env: Env, name: string, fallback: number): number {
+  const raw = env[name];
+  if (!raw) return fallback;
+  if (!/^\d+(\.\d+)?$/.test(raw)) {
+    throw new Error(
+      `${name} must be a number of US dollars, at least 0, not "${raw}".`,
+    );
+  }
+  return Number(raw);
+}
+
 /**
  * Reads pipeline environment settings. When MODEL_OFF=1, LLM_API_KEY and LLM_MODEL
  * are not required; otherwise both must be present.
@@ -57,6 +70,7 @@ export function readPipelineConfig(env: Env): PipelineConfig {
   const modelOff = rawOff === "1";
   const timeoutMs = positiveInt(env, "MODEL_TIMEOUT_MS", 20_000);
   const delayMs = nonNegativeInt(env, "MODEL_DELAY_MS", 0);
+  const costCapUsd = nonNegativeUsd(env, "LAB_COST_CAP_USD", 0.05);
 
   if (modelOff) {
     return {
@@ -65,6 +79,7 @@ export function readPipelineConfig(env: Env): PipelineConfig {
       model: env.LLM_MODEL ?? "",
       timeoutMs,
       delayMs,
+      costCapUsd,
     };
   }
 
@@ -83,6 +98,7 @@ export function readPipelineConfig(env: Env): PipelineConfig {
     model,
     timeoutMs,
     delayMs,
+    costCapUsd,
   };
 }
 
@@ -91,6 +107,8 @@ export interface PipelineOptions {
   modelClient?: ModelClient;
   timeoutMs: number;
   delayMs?: number;
+  /** No cap when absent (the checker command judges the eval set, not a lab). */
+  costCapUsd?: number;
   checkBanListFn?: (
     sourceCode: string,
     constraint: Constraint,
@@ -111,8 +129,11 @@ export function createPipeline(options: PipelineOptions): JudgeConstraints {
   const delayMs = options.delayMs ?? 0;
   let calledModelOnce = false;
 
-  return async ({ statement, constraints, sourceCode }) => {
+  const costCapUsd = options.costCapUsd ?? Infinity;
+
+  return async ({ statement, constraints, sourceCode, labSpentUsd = 0 }) => {
     const results: ConstraintResult[] = [];
+    let spentUsd = labSpentUsd;
 
     for (const constraint of constraints) {
       if (constraint.kind === "ban_list") {
@@ -143,21 +164,33 @@ export function createPipeline(options: PipelineOptions): JudgeConstraints {
         continue;
       }
 
+      if (spentUsd >= costCapUsd) {
+        results.push({
+          constraintCode: constraint.code,
+          verdict: "unsure",
+          decidedBy: "fallback",
+          reason: "cost_cap",
+          evidence: [],
+          modelCall: null,
+        });
+        continue;
+      }
+
       if (delayMs > 0 && calledModelOnce) {
         await sleep(delayMs);
       }
       calledModelOnce = true;
 
-      results.push(
-        await judgeSemanticConstraint({
-          statement,
-          constraint,
-          sourceCode,
-          modelClient: options.modelClient,
-          timeoutMs: options.timeoutMs,
-          ...(options.now ? { now: options.now } : {}),
-        }),
-      );
+      const result = await judgeSemanticConstraint({
+        statement,
+        constraint,
+        sourceCode,
+        modelClient: options.modelClient,
+        timeoutMs: options.timeoutMs,
+        ...(options.now ? { now: options.now } : {}),
+      });
+      spentUsd += result.modelCall?.costUsd ?? 0;
+      results.push(result);
     }
 
     return results;
@@ -182,5 +215,6 @@ export function createPipelineFromEnv(env: Env): JudgeConstraints {
     modelClient,
     timeoutMs: config.timeoutMs,
     delayMs: config.delayMs,
+    costCapUsd: config.costCapUsd,
   });
 }

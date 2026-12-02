@@ -24,6 +24,8 @@ export type JudgeConstraints = (input: {
   statement: string;
   constraints: Constraint[];
   sourceCode: string;
+  /** What the lab's model calls cost so far, for the cost cap. 0 when absent. */
+  labSpentUsd?: number;
 }) => Promise<ConstraintResult[]>;
 
 export interface WorkerDeps {
@@ -74,6 +76,7 @@ export async function workOnce(deps: WorkerDeps): Promise<WorkResult> {
             statement: lab.statement,
             constraints: lab.constraints,
             sourceCode: job.sourceCode,
+            labSpentUsd: labSpentUsd(db, job.labId),
           })
         : [];
     const done = finishJob(db, queue, {
@@ -167,6 +170,16 @@ export function startWorker(
       await loop;
     },
   };
+}
+
+function labSpentUsd(db: DatabaseSync, labId: string): number {
+  return (
+    db
+      .prepare(
+        "SELECT COALESCE(SUM(mc.cost_usd), 0) AS spent FROM model_calls mc JOIN submissions s ON s.id = mc.submission_id WHERE s.lab_id = ?",
+      )
+      .get(labId) as { spent: number }
+  ).spent;
 }
 
 function loadLab(db: DatabaseSync, labId: string) {
