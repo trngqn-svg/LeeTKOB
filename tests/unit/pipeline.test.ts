@@ -28,6 +28,7 @@ describe("readPipelineConfig", () => {
       model: "gemini-2.5-flash",
       timeoutMs: 20_000,
       delayMs: 0,
+      costCapUsd: 0.05,
     });
   });
 
@@ -38,6 +39,7 @@ describe("readPipelineConfig", () => {
       model: "",
       timeoutMs: 20_000,
       delayMs: 0,
+      costCapUsd: 0.05,
     });
   });
 
@@ -46,6 +48,19 @@ describe("readPipelineConfig", () => {
       "LLM_API_KEY",
     );
     expect(() => readPipelineConfig({ LLM_API_KEY: "k" })).toThrow("LLM_MODEL");
+  });
+
+  it("reads LAB_COST_CAP_USD as a number of US dollars, at least 0", () => {
+    expect(
+      readPipelineConfig({ MODEL_OFF: "1", LAB_COST_CAP_USD: "0.2" })
+        .costCapUsd,
+    ).toBe(0.2);
+    expect(() =>
+      readPipelineConfig({ MODEL_OFF: "1", LAB_COST_CAP_USD: "abc" }),
+    ).toThrow("LAB_COST_CAP_USD");
+    expect(() =>
+      readPipelineConfig({ MODEL_OFF: "1", LAB_COST_CAP_USD: "-1" }),
+    ).toThrow("LAB_COST_CAP_USD");
   });
 
   it("throws naming invalid MODEL_OFF, MODEL_TIMEOUT_MS or MODEL_DELAY_MS values", () => {
@@ -237,6 +252,88 @@ describe("createPipeline", () => {
     });
     expect(results[1]?.modelCall?.requestId).toBe("req-mix");
   });
+
+  it("cost cap: once the lab's spend reaches the cap, the remaining semantic constraints are unsure (cost_cap) and the model is not called", async () => {
+    let modelCalls = 0;
+    const modelClient = createFakeModelClient(async () => {
+      modelCalls++;
+      return {
+        text: '{"verdict":"pass","evidence":[]}',
+        requestId: `req-cap-${modelCalls}`,
+        promptTokens: 10,
+        completionTokens: 5,
+        costUsd: 0.01,
+      };
+    });
+    const second = readConstraint({
+      code: "C3",
+      text: "Use no global variables.",
+      deduction: 2,
+    });
+
+    const judge = createPipeline({
+      modelOff: false,
+      modelClient,
+      timeoutMs: 5000,
+      costCapUsd: 0.02,
+    });
+    // 0.015 spent before: the first call still fits, then 0.025 >= 0.02.
+    const results = await judge({
+      statement,
+      constraints: [semanticConstraint, second],
+      sourceCode: "int main() { return 0; }\n",
+      labSpentUsd: 0.015,
+    });
+
+    expect(modelCalls).toBe(1);
+    expect(results[0]).toMatchObject({ verdict: "pass", decidedBy: "model" });
+    expect(results[1]).toEqual({
+      constraintCode: "C3",
+      verdict: "unsure",
+      decidedBy: "fallback",
+      reason: "cost_cap",
+      evidence: [],
+      modelCall: null,
+    });
+  });
+
+  it("cost cap: hard rules still decide ban-list constraints after the cap is reached", async () => {
+    let modelCalls = 0;
+    const modelClient = createFakeModelClient(async () => {
+      modelCalls++;
+      return {
+        text: '{"verdict":"pass","evidence":[]}',
+        requestId: "never",
+        promptTokens: 1,
+        completionTokens: 1,
+        costUsd: 0,
+      };
+    });
+    const judge = createPipeline({
+      modelOff: false,
+      modelClient,
+      timeoutMs: 5000,
+      costCapUsd: 0.05,
+    });
+    const results = await judge({
+      statement,
+      constraints: [banConstraint, semanticConstraint],
+      sourceCode:
+        "#include <algorithm>\nint main() { int a[2]={2,1}; std::sort(a, a+2); return 0; }\n",
+      labSpentUsd: 0.05,
+    });
+
+    expect(modelCalls).toBe(0);
+    expect(results[0]).toMatchObject({
+      verdict: "violation",
+      decidedBy: "hard_rule",
+    });
+    expect(results[1]).toMatchObject({
+      verdict: "unsure",
+      decidedBy: "fallback",
+      reason: "cost_cap",
+    });
+  });
 });
 
 describe("worker + real pipeline integration (SQLite)", () => {
@@ -246,6 +343,7 @@ describe("worker + real pipeline integration (SQLite)", () => {
   let db: ReturnType<typeof openDatabase>;
   let app: ReturnType<typeof buildApp>;
   let studentToken = "";
+  let taToken = "";
   let labId = "";
 
   beforeEach(async () => {
@@ -262,7 +360,7 @@ describe("worker + real pipeline integration (SQLite)", () => {
         })
       ).json().token as string;
     studentToken = await login("student1@leetkob.example");
-    const taToken = await login("ta1@leetkob.example");
+    taToken = await login("ta1@leetkob.example");
     labId = (
       await app.inject({
         method: "POST",
@@ -373,6 +471,78 @@ describe("worker + real pipeline integration (SQLite)", () => {
       "sample",
       "unsure",
     ]);
+  });
+
+  it("cost cap per lab: the worker passes the lab's spend, and the TA sees cost_cap in the review queue", async () => {
+    const accepted: SandboxOutcome = {
+      result: "accepted",
+      tests: [{ position: 1, result: "passed", timeMs: 3 }],
+    };
+    let modelCalls = 0;
+    const model = createFakeModelClient(async () => {
+      modelCalls++;
+      return {
+        text: '{"verdict":"pass","evidence":[]}',
+        requestId: `req-lab-${modelCalls}`,
+        promptTokens: 30,
+        completionTokens: 5,
+        costUsd: 0.06,
+      };
+    });
+    const deps = {
+      db,
+      queue: QUEUE,
+      now: () => T0,
+      runInSandbox: async () => accepted,
+      judgeConstraints: createPipeline({
+        modelOff: false,
+        modelClient: model,
+        timeoutMs: 5000,
+        costCapUsd: 0.05,
+      }),
+      samplePass: () => false,
+    };
+
+    // The first submission's call fits (0 spent), and costs more than the cap.
+    await submitCode("int main() { return 0; }\n");
+    expect(await workOnce(deps)).toBe("judged");
+    // A new pipeline would start from 0: only the worker knows what the lab spent.
+    const second = await submitCode("int main() { return 1; }\n");
+    expect(
+      await workOnce({
+        ...deps,
+        judgeConstraints: createPipeline({
+          modelOff: false,
+          modelClient: model,
+          timeoutMs: 5000,
+          costCapUsd: 0.05,
+        }),
+      }),
+    ).toBe("judged");
+    expect(modelCalls).toBe(1);
+
+    const queue = await app.inject({
+      method: "GET",
+      url: `/labs/${labId}/review-queue`,
+      headers: { authorization: `Bearer ${taToken}` },
+    });
+    expect(queue.statusCode).toBe(200);
+    const sub = (
+      queue.json().submissions as {
+        submissionId: string;
+        verdicts: {
+          constraintCode: string;
+          verdict: string;
+          reasonCode: string | null;
+          reviewItem: { reason: string } | null;
+        }[];
+      }[]
+    ).find((s) => s.submissionId === second);
+    expect(sub?.verdicts.find((v) => v.constraintCode === "C2")).toMatchObject({
+      verdict: "unsure",
+      reasonCode: "cost_cap",
+      reviewItem: { reason: "unsure" },
+    });
   });
 
   it("writes no verdicts, model calls or review items when sandbox is wrong_answer", async () => {
