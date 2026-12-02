@@ -1,0 +1,21 @@
+=== 2026-12-02 11:36:48 UTC ===
+$ curl -X POST http://127.0.0.1:3000/labs/lab-236e4468-0699-46f8-9b44-568cb180b38b/publish -H Authorization: Bearer <token> -H Idempotency-Key: ae57b7b9-6b83-4737-8901-e8f10bd782fa -H Content-Type: application/json -d {"confirm":true}
+HTTP/1.1 409 Conflict
+content-type: application/problem+json; charset=utf-8
+content-length: 362
+Date: Wed, 02 Dec 2026 11:36:48 GMT
+
+{"type":"https://leetkob.example/problems/reviews-pending","title":"Reviews are still pending","status":409,"detail":"0 reviews are still pending, 4 submissions are still being judged and 0 failed to be judged.","instance":"/labs/lab-236e4468-0699-46f8-9b44-568cb180b38b/publish","pendingCount":4,"pendingReviews":0,"unjudgedSubmissions":4,"failedSubmissions":0}
+
+
+=== 2026-12-02 11:36:49 UTC ===
+$ curl http://127.0.0.1:3000/labs/lab-236e4468-0699-46f8-9b44-568cb180b38b/review-queue -H Authorization: Bearer <token>
+HTTP/1.1 200 OK
+cache-control: private, no-store
+content-type: application/json; charset=utf-8
+content-length: 1284
+Date: Wed, 02 Dec 2026 11:36:49 GMT
+
+{"labId":"lab-236e4468-0699-46f8-9b44-568cb180b38b","labStatus":"open","summary":{"submissions":4,"pendingReviews":0,"unjudgedSubmissions":4,"failedSubmissions":0},"constraints":[{"code":"C1","text":"Do not call `std::sort`, `std::stable_sort` or `qsort`.","kind":"ban_list","deduction":3},{"code":"C2","text":"Implement merge sort yourself (recursive or bottom-up). Bubble, selection or insertion sort does not satisfy this constraint.","kind":"semantic","deduction":4}],"submissions":[{"submissionId":"sub-03ec7b6c-50e3-4278-a828-9d4a5ef4c760","studentId":"u-st-1","studentName":"Student One","status":"queued","judgeResult":null,"createdAt":"2026-12-02T11:34:54.760Z","verdicts":[]},{"submissionId":"sub-e2e6b806-b1df-4947-b244-a8d4d140f499","studentId":"u-st-1","studentName":"Student One","status":"queued","judgeResult":null,"createdAt":"2026-12-02T11:34:55.797Z","verdicts":[]},{"submissionId":"sub-dcbc81d0-c93a-4dc6-a5d4-aefe1f44fb7a","studentId":"u-st-1","studentName":"Student One","status":"queued","judgeResult":null,"createdAt":"2026-12-02T11:34:56.840Z","verdicts":[]},{"submissionId":"sub-8f62ff04-922d-4b5b-818f-f54f18a69447","studentId":"u-st-1","studentName":"Student One","status":"queued","judgeResult":null,"createdAt":"2026-12-02T11:34:57.887Z","verdicts":[]}]}
+
+

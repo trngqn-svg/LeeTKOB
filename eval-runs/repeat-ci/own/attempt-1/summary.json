@@ -1,0 +1,19 @@
+{
+  "pairs": 30,
+  "passLabels": 17,
+  "violationLabels": 13,
+  "wrongful": 0,
+  "caught": 12,
+  "recall": 0.9230769230769231,
+  "unsure": 0,
+  "unsureRate": 0,
+  "missing": 0,
+  "thresholds": {
+    "maxWrongful": 0,
+    "minRecall": 0.9,
+    "maxUnsure": 0.2
+  },
+  "pass": true,
+  "wrongfulPairs": [],
+  "missedPairs": ["max-subarray/s06 C2"]
+}
