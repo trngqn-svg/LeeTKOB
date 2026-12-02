@@ -24,6 +24,7 @@ What each folder and file is for. Whoever adds, moves or deletes a file updates 
 
 ```text
 LeeTKOB/
+├── .github/CODEOWNERS        # Who must review changes to tests/, .github/ and the eval data
 ├── .github/workflows/ci.yml   # CI: lint, format, typecheck, tests, gitleaks, sandbox, and the real-model eval gate
 ├── .claude/settings.json      # What Claude Code may run, must ask for, or never does here
 ├── .dockerignore              # Lets only package*.json, tsconfig.json and src/ into the app image

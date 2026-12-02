@@ -1,0 +1,8 @@
+# A person signs off on any change to the tests, CI and the eval data (PA#4 rubric,
+# "Catching your assistant"; session 7, slide 22). Branch protection on main requires a
+# review from a code owner, so the author alone cannot merge such a change.
+/tests/        @trngqn-svg @kqanGit @loc-ne
+/.github/      @trngqn-svg @kqanGit @loc-ne
+/eval-own/     @trngqn-svg @kqanGit @loc-ne
+/leetkob-eval/ @trngqn-svg @kqanGit @loc-ne
+/eval-runs/    @trngqn-svg @kqanGit @loc-ne
