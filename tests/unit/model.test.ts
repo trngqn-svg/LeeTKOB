@@ -190,3 +190,122 @@ describe("createFakeModelClient", () => {
     expect(r.text).toBe("hi");
   });
 });
+
+describe("createGeminiModelClient retries a refused call (HTTP 429 or 5xx)", () => {
+  const ok = () =>
+    new Response(
+      JSON.stringify({
+        responseId: "resp_retry",
+        candidates: [
+          {
+            content: { parts: [{ text: '{"verdict":"pass","evidence":[]}' }] },
+          },
+        ],
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  const refused = (status: number) =>
+    new Response("busy", { status, statusText: "Busy" });
+
+  function clientWith(statuses: number[], retryDelaysMs: number[]) {
+    let calls = 0;
+    const fetchFn: typeof fetch = async () => {
+      const status = statuses[calls++] ?? 200;
+      return status === 200 ? ok() : refused(status);
+    };
+    const client = createGeminiModelClient({
+      apiKey: "k",
+      model: "gemini-3.5-flash-lite",
+      fetchFn,
+      retryDelaysMs,
+    });
+    return { client, calls: () => calls };
+  }
+
+  it("answers once a 429 or a 503 is followed by a success", async () => {
+    const { client, calls } = clientWith([429, 503, 200], [0, 0, 0]);
+    const reply = await client.complete("p", new AbortController().signal);
+    expect(reply.requestId).toBe("resp_retry");
+    expect(calls()).toBe(3);
+  });
+
+  it("gives up after the last delay and throws, so the verdict falls back to unsure", async () => {
+    const { client, calls } = clientWith([429, 429, 429, 429], [0, 0]);
+    await expect(
+      client.complete("p", new AbortController().signal),
+    ).rejects.toThrow("429");
+    expect(calls()).toBe(3);
+  });
+
+  it("does not retry a request the API refuses for good (400, 401, 403, 404)", async () => {
+    for (const status of [400, 401, 403, 404]) {
+      const { client, calls } = clientWith([status, 200], [0, 0]);
+      await expect(
+        client.complete("p", new AbortController().signal),
+      ).rejects.toThrow(String(status));
+      expect(calls()).toBe(1);
+    }
+  });
+
+  it("stops waiting at once when the call is aborted (the timeout guardrail)", async () => {
+    const { client, calls } = clientWith([503, 200], [60_000]);
+    const controller = new AbortController();
+    const pending = client.complete("p", controller.signal);
+    setTimeout(() => controller.abort(), 10);
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    expect(calls()).toBe(1);
+  });
+
+  it("does not retry a 429 for the daily quota: waiting seconds cannot help, and the held-out run must finish", async () => {
+    let calls = 0;
+    const client = createGeminiModelClient({
+      apiKey: "k",
+      model: "m",
+      retryDelaysMs: [60_000, 60_000],
+      fetchFn: async () => {
+        calls++;
+        return new Response(
+          JSON.stringify({
+            error: {
+              code: 429,
+              status: "RESOURCE_EXHAUSTED",
+              details: [
+                {
+                  violations: [
+                    {
+                      quotaId:
+                        "GenerateRequestsPerDayPerProjectPerModel-FreeTier",
+                    },
+                  ],
+                },
+                { retryDelay: "77555s" },
+              ],
+            },
+          }),
+          { status: 429, statusText: "Too Many Requests" },
+        );
+      },
+    });
+    // With a retry this would wait 60 s and time the test out.
+    await expect(
+      client.complete("p", new AbortController().signal),
+    ).rejects.toThrow("429");
+    expect(calls).toBe(1);
+  });
+
+  it("does not retry by default", async () => {
+    let calls = 0;
+    const client = createGeminiModelClient({
+      apiKey: "k",
+      model: "m",
+      fetchFn: async () => {
+        calls++;
+        return refused(503);
+      },
+    });
+    await expect(
+      client.complete("p", new AbortController().signal),
+    ).rejects.toThrow("503");
+    expect(calls).toBe(1);
+  });
+});

@@ -61,6 +61,7 @@ LeeTKOB/
 │   ├── c4/                    # C4 diagrams: system context (C1) and containers (C2)
 │   ├── contract/              # One file per endpoint: the behaviour the tests copy
 │   ├── pa2/                   # Screenshots of the branch protection for PA#2
+│   ├── pa4/                   # Screenshots of the branch protection for PA#4: code owners and required checks
 │   └── swagger/               # Static Swagger UI page and OpenAPI 3.0.3 spec for the demo
 │       ├── index.html         # Swagger UI page (pinned cdnjs assets with SRI, no inline script)
 │       ├── init.js            # Starts Swagger UI on openapi.json
@@ -196,6 +197,17 @@ node leetkob-eval/eval.mjs --data leetkob-eval --predictions eval-runs/dev/predi
 docker run --rm --env-file marking.env \
   -v "$PWD/leetkob-eval:/data:ro" -v "$PWD/out:/out" \
   leetkob-checker --data /data --output /out/predictions.jsonl
+```
+
+`marking.env` holds a key made for this run and a delay between calls. Without the delay
+the calls go back to back, the free tier answers HTTP 429, and each refused call becomes
+`unsure`. With 6 s, 100 semantic calls take about 10 minutes, well inside the 30-minute limit:
+
+```sh
+LLM_API_KEY=<a key made for the held-out run>
+LLM_MODEL=gemini-3.5-flash-lite
+MODEL_OFF=0
+MODEL_DELAY_MS=6000
 ```
 
 - **Committed results (`eval-runs/`):**
