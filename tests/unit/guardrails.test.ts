@@ -351,6 +351,50 @@ describe("judgeSemanticConstraint", () => {
     }
   });
 
+  it("falls back to unsure (evidence_mismatch) when the cited line exists only in a comment", async () => {
+    // Lines 2 and 4-5 hold no code once comments are blanked. Their original text
+    // matches exactly, which is what used to let them through as evidence.
+    const code = [
+      "int main() {",
+      "  // calls the forbidden library function here",
+      "  int x = 1;",
+      "  /* a second claim",
+      "     spread over two lines */",
+      "  return x;",
+      "}",
+    ].join("\n");
+    const cited = [
+      { line: 2, text: "// calls the forbidden library function here" },
+      { line: 4, text: "/* a second claim" },
+      { line: 5, text: "spread over two lines */" },
+    ];
+
+    for (const item of cited) {
+      const client = createFakeModelClient(async () => ({
+        text: JSON.stringify({ verdict: "violation", evidence: [item] }),
+        requestId: "req-comment-only",
+        promptTokens: 50,
+        completionTokens: 10,
+        costUsd: 0,
+      }));
+
+      const res = await judgeSemanticConstraint({
+        statement: STATEMENT,
+        constraint: CONSTRAINT,
+        sourceCode: code,
+        modelClient: client,
+        timeoutMs: 5000,
+      });
+
+      expect(res).toMatchObject({
+        verdict: "unsure",
+        decidedBy: "fallback",
+        reason: "evidence_mismatch",
+        evidence: [],
+      });
+    }
+  });
+
   it("falls back to unsure (timeout) when the model exceeds timeoutMs", async () => {
     const client = createFakeModelClient(
       (_prompt, signal) =>

@@ -237,6 +237,11 @@ export function parseAndValidateReply(
       return { ok: false, reason: "evidence_mismatch" };
     }
     const given = item.text.trim();
+    // A line with no code once comments are blanked cannot be evidence: the model
+    // never saw it, and a comment is not something the code does (L13).
+    if (strippedLine.trim() === "") {
+      return { ok: false, reason: "evidence_mismatch" };
+    }
     const matchesOrig = given === origLine.trim();
     const matchesStripped = given === strippedLine.trim();
     if (!matchesOrig && !matchesStripped) {
