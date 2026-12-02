@@ -68,7 +68,7 @@ export type ConstraintResult =
       decidedBy: "fallback";
       reason: ReasonCode;
       evidence: [];
-      /** null for model_off and rule_error: no call was made. */
+      /** null for model_off, rule_error and cost_cap: no call was made. */
       modelCall: ModelCallRecord | null;
     };
 
