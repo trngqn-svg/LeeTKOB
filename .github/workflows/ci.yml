@@ -113,7 +113,7 @@ jobs:
       LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
       LLM_MODEL: ${{ secrets.LLM_MODEL }}
       MODEL_OFF: "0"
-      MODEL_DELAY_MS: "1000"
+      MODEL_DELAY_MS: "2500"
       OUT_DIR: eval-out
     steps:
       - uses: actions/checkout@v4
