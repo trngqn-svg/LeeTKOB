@@ -36,6 +36,16 @@ does this after reading the diff), so the gate runs with the secrets. We do not 
 - **Red run:** [CI run 46826504774](https://github.com/trngqn-svg/LeeTKOB/actions/runs/46826504774). `dev set` passed, and `own cases (eval-own)` failed with `recall 81.8% (9/11) < 90.0%` (`power-mod/s06 C2` and `max-subarray/s06 C2` were both predicted `pass`), so `eval-gate.ts --strict` exited 1 and blocked the merge.
 - **Fixing commit:** `3b43d7c` (`src/judge/guardrails.ts`), which adds a generic rule in `buildPrompt` instructing the model to check actual recurrence and divide-and-conquer complexity without naming any problem or solution. The gate then passed all 8 checks and PR #41 merged as `4d05d76`.
 
+### Required check and code owners (Trong Quan, T14)
+
+Branch protection on `main` requires the `checker (real model, eval gate --strict)` job, next
+to the format, lint, typecheck, test, gitleaks, offline checker and sandbox jobs
+([screenshot](docs/pa4/branch-protection-required-checks.png)). It also requires a review
+from a code owner ([screenshot](docs/pa4/branch-protection-codeowners.png)):
+[`.github/CODEOWNERS`](.github/CODEOWNERS) names the three of us for `tests/`, `.github/`,
+`eval-own/`, `leetkob-eval/` and `eval-runs/`, so a change to the tests, the CI or the eval
+data needs another member's sign-off.
+
 ## Repeated dev-set runs and CI cost (Loc, L12, rubric criteria 1 and 2)
 
 ### Same-commit repeated runs (`4d05d76`)

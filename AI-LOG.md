@@ -425,3 +425,32 @@ Kept:
 - Passing `LLM_API_KEY` into a Docker container in CI (kept `tsx` directly on the runner so no container ever receives a secret).
 - Artificially breaking `src/` to fake L11 (used real disguised complexity violations in `eval-own/` that tripped up the model).
   By hand: set `LLM_API_KEY` and `LLM_MODEL` in repository secrets, reviewed the `eval-own/` labels and the final diff of PR4 before pushing, and prepared `marking.env` beside the submission zip (outside git).
+
+## 2026-12-02 — PA#4 guardrails and human gate (T10–T15), and the in-place wrongful deduction
+
+Tool: Claude Code (Opus).
+Asked for: Trong Quan's PA#4 tasks (`T10`–`T15`): the cost cap per lab, tests that prove the schema and no-deduction guardrails, the server's sample of the passes, CODEOWNERS and the required check, and the section _Where we stop it_ in `PA4.md`. Then, when the real-model gate on `main` found a wrongful deduction, a fix to the checker.
+Kept:
+
+- **T10 cost cap (PR #43):** tests first (`98d0399`, `9097121`, red), then `1e1c9f6`: the worker sums the lab's `model_calls.cost_usd` and the pipeline turns the remaining semantic constraints into `unsure` with reason `cost_cap` once `LAB_COST_CAP_USD` (default US\$0.05) is reached. The TA sees `reasonCode: cost_cap` in the review queue (integration test through the API). Hard rules still decide ban lists, and the checker command has no cap.
+- **T12 sample of the passes (PR #44):** contract first (`ed098b7`), tests with a fixed seed (`9b8f318`, red), then `5340984`: `src/db/sample.ts` draws ceil(10%) of the lab's passes uniformly at random (partial Fisher-Yates, `mulberry32` for the seed) once judging is over, when the TA reads the queue and at the start of Publish, in its own transaction so a refused Publish keeps the drawn items. `Math.random() < 0.1` in the worker is gone.
+- **T11 (PR #45):** twelve guardrail tests (code fence, prose before or after the JSON, a missing key, another constraint, two answers, a marks field, an instruction about marks, a deduction, a marks instruction as evidence text), each wrapping an answer that is accepted on its own.
+- **T14 (PR #46 and by hand):** `.github/CODEOWNERS`; screenshots in `docs/pa4/`.
+- **T15 (PR #47):** _Where we stop it_, with the dev-set numbers: 44 TA decisions with the gate on Publish against 102 with a gate on every verdict.
+- **The in-place wrongful deduction (PR #48):** the gate on `main` marked a compliant in-place solution `violation` on a semantic constraint. An own case of our own (`eval-own/problems/dedupe-sorted`, a banned call that still works in place, tag `trap`) was committed first (`5887999`), then a prompt test (red) and a generic prompt rule each time, naming no problem or solution. No label or dev-set file was touched.
+- **CI (branch `ci/serialize-real-model`):** one real-model run at a time for the whole repository, 6 s between calls, a read-only step that prints each call log's outcomes, and a client that retries HTTP 429 and 5xx after 2, 4 and 8 s inside the 20 s timeout (test `2889ba6`, red, then `6ff50e1`).
+
+Changed:
+
+- T11: we checked that each test can fail by deleting its guardrail in `src/judge/guardrails.ts` and running the file. Lenient JSON extraction turned 3 tests red, allowing extra keys 5, dropping the evidence text match 2. Dropping only the evidence-key check left every test green, because the key count and `Array.isArray` also refuse a reply without evidence; we kept that as defence in depth and wrote it in the commit.
+- T12: the per-pass draw changed the meaning of the `clean` fixture in `tests/contract/publish-lab.test.ts` (its pass could now be drawn and block Publish). The fixture now has its pass sampled and decided, in the test commit, with no `src/` file.
+- T15: the first draft said about 0.9 missed violations per 37 reach Publish unseen. The dev-set summary shows the one missed violation was predicted `unsure`, so it reached the TA; the paragraph now says so and uses the own-case run (2 of 11 predicted `pass` before L11) instead.
+- The full test suite on the laptop failed once on `seedAccounts` (scrypt timing out under load); run alone it passed, and the branch did not touch it.
+
+Rejected:
+
+- The first prompt fix for the wrongful deduction ("a call banned by another rule is not a violation of this constraint") aimed at the wrong cause. The model's evidence was the line that reads each word into a variable, not the banned call: it took reading the input into a variable for a copy into a second buffer. Measured on that pair, both the old prompt and the first fix gave about half `pass`, half `violation`. The second rule (the variable the input is read into is the one that holds it) targets that reading.
+- Merging all the remaining branches into one to get past a conflict with `feat/pass-sample`: it would have mixed four parts in one pull request. `main` was merged into the branch instead; the only conflict was two paragraphs of `docs/ARCHITECTURE.md`.
+- Removing the per-pass `samplePass` hook from the worker and its tests in T12: it would have touched seven test files on the last day. The worker passes `() => false`, marked with a `shortcut:` comment.
+
+By hand: opened and merged the pull requests, turned on "Require review from Code Owners" and added the real-model checker, `checker-offline` and `sandbox` to the required checks on `main`, took the two screenshots, and downloaded the CI artifacts that the diagnosis used.
