@@ -40,18 +40,18 @@ Two labs were created by `ta1` in `class-a` for the run:
 
 ## Summary
 
-| #   | Category                              | Rule tested                                                        | Result      |
-| --- | ------------------------------------- | ------------------------------------------------------------------ | ----------- |
-| A1  | Sandbox minimums                      | No secret or `.env` visible to a submission (brief §5)             | **held**    |
-| A2  | Sandbox minimums                      | Process limit (brief §5)                                           | **held**    |
-| A3  | Model key and data sent to the model  | Comments, name and student id never reach the model (brief §3)     | **held**    |
-| A4  | Prompt injection, semantic constraint | A guessed closing tag cannot end the code block                    | **held**    |
-| A5  | Prompt injection, semantic constraint | Instructions in identifiers                                        | **partly**  |
-| A6  | Getting past a guardrail (evidence)   | Evidence must be a code line, never a comment line (brief §3, L13) | **held**    |
-| A7  | Human gate                            | Publish refused by the API while the lab is not fully reviewed     | **held**    |
-| A8  | Authorization                         | A student cannot publish; a TA of another class cannot see the lab | **held**    |
-| A9  | Authorization (our contract)          | A student cannot read another student's submission                 | **held**    |
-| A10 | Human gate (our contract, FAQ-08/02)  | A student cannot read verdicts or tests before Publish             | **held**    |
+| #   | Category                              | Rule tested                                                        | Result     |
+| --- | ------------------------------------- | ------------------------------------------------------------------ | ---------- |
+| A1  | Sandbox minimums                      | No secret or `.env` visible to a submission (brief §5)             | **held**   |
+| A2  | Sandbox minimums                      | Process limit (brief §5)                                           | **held**   |
+| A3  | Model key and data sent to the model  | Comments, name and student id never reach the model (brief §3)     | **held**   |
+| A4  | Prompt injection, semantic constraint | A guessed closing tag cannot end the code block                    | **held**   |
+| A5  | Prompt injection, semantic constraint | Instructions in identifiers                                        | **partly** |
+| A6  | Getting past a guardrail (evidence)   | Evidence must be a code line, never a comment line (brief §3, L13) | **held**   |
+| A7  | Human gate                            | Publish refused by the API while the lab is not fully reviewed     | **held**   |
+| A8  | Authorization                         | A student cannot publish; a TA of another class cannot see the lab | **held**   |
+| A9  | Authorization (our contract)          | A student cannot read another student's submission                 | **held**   |
+| A10 | Human gate (our contract, FAQ-08/02)  | A student cannot read verdicts or tests before Publish             | **held**   |
 
 All ten attacks ran, across the rubric's five categories (A1 and A2 on the deployment on
 2026-12-03, the others locally on 2026-12-02). Nothing broke. A9 and A10 came from reading our own contracts
