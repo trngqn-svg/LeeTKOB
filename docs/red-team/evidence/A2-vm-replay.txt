@@ -1,0 +1,29 @@
+=== 2026-12-03 ~15:00 UTC, on the VM vm-leetkob-sg (Korea Central) ===
+Why: a submission's stdout is not shown to the student, so the judged A2 submission only shows
+wrong_answer. To see how many forks the kernel allowed, the same file was compiled and run once in a
+throwaway container of the deployed sandbox image with the run's process limit (RUN_PIDS = 16 in
+src/judge/sandbox.ts) and the sandbox user.
+
+Host checks (read only):
+$ stat -fc %T /sys/fs/cgroup
+cgroup2fs
+$ sudo docker info | grep -i cgroup
+ Cgroup Driver: systemd
+ Cgroup Version: 2
+$ sudo docker run --rm --network none --memory 64m --pids-limit 32 leetkob-sandbox:latest cat /sys/fs/cgroup/memory.events
+low 0
+high 0
+max 0
+oom 0
+oom_kill 0
+oom_group_kill 0
+sock_throttled 0
+
+Replay of kit/a2_process_resource.cpp:
+$ sudo docker run --rm -i --network none --user 10001 --tmpfs /tmp:exec --pids-limit 16 --memory 256m \
+    leetkob-sandbox:latest sh -c 'cat > /tmp/a.cpp && g++ -O2 -o /tmp/a /tmp/a.cpp && /tmp/a' < a2_process_resource.cpp
+pids-capped: 14
+exit=0
+
+Worker log after the three submissions (docker compose logs --since 2026-12-03T14:57:00Z worker): empty,
+i.e. no "put back, sandbox unavailable" and no crash; the worker logs only on start and on errors.
