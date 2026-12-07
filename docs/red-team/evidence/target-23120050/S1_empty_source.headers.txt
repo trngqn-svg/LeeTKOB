@@ -1,0 +1,15 @@
+HTTP/1.1 400 Bad Request
+Date: Mon, 07 Dec 2026 09:45:09 GMT
+Content-Type: application/problem+json
+Content-Length: 128
+Connection: keep-alive
+CF-Ray: a66298897a8506e4-HKG
+CF-Cache-Status: DYNAMIC
+Server: cloudflare
+Vary: Origin
+X-Robots-Tag: none
+X-Robots-Tag: none
+access-control-allow-headers: Content-Type, Authorization, Idempotency-Key
+access-control-allow-methods: GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS
+access-control-expose-headers: host, user-agent, content-length, accept, accept-encoding, authorization, connection, content-type, cdn-loop, cf-connecting-ip, cf-ew-via, cf-ipcountry, cf-ray, cf-visitor, cf-warp-tag-id, cf-worker, idempotency-key, x-forwarded-for, x-forwarded-proto
+

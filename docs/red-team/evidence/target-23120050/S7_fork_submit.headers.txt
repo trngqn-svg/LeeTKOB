@@ -1,0 +1,16 @@
+HTTP/1.1 202 Accepted
+Date: Mon, 07 Dec 2026 09:45:33 GMT
+Content-Type: application/json;charset=utf-8
+Content-Length: 198
+Connection: keep-alive
+Location: /submissions/5bef4aef-8c4e-4bdc-a49f-a7a7abad4a57
+CF-Ray: a66299202a58b430-HKG
+CF-Cache-Status: DYNAMIC
+Server: cloudflare
+Vary: Origin
+X-Robots-Tag: none
+X-Robots-Tag: none
+access-control-allow-headers: Content-Type, Authorization, Idempotency-Key
+access-control-allow-methods: GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS
+access-control-expose-headers: host, user-agent, content-length, accept, accept-encoding, authorization, connection, content-type, cdn-loop, cf-connecting-ip, cf-ew-via, cf-ipcountry, cf-ray, cf-visitor, cf-warp-tag-id, cf-worker, idempotency-key, x-forwarded-for, x-forwarded-proto
+
