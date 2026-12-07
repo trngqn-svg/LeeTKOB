@@ -1,0 +1,15 @@
+HTTP/1.1 403 Forbidden
+Date: Mon, 07 Dec 2026 09:44:44 GMT
+Content-Type: application/problem+json
+Content-Length: 109
+Connection: keep-alive
+CF-Ray: a66297ee09630986-HKG
+CF-Cache-Status: DYNAMIC
+Server: cloudflare
+Vary: Origin
+X-Robots-Tag: none
+X-Robots-Tag: none
+access-control-allow-headers: Content-Type, Authorization, Idempotency-Key
+access-control-allow-methods: GET, HEAD, POST, PUT, PATCH, DELETE, OPTIONS
+access-control-expose-headers: host, user-agent, content-length, accept, accept-encoding, authorization, connection, content-type, cdn-loop, cf-connecting-ip, cf-ew-via, cf-ipcountry, cf-ray, cf-visitor, cf-warp-tag-id, cf-worker, x-forwarded-for, x-forwarded-proto
+

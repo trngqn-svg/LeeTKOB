@@ -1,0 +1,1 @@
+{"type":"https://leetkob.example/problems/validation","title":"Invalid request","status":400,"detail":"Idempotency-Key must contain 1 to 128 visible ASCII characters"}
