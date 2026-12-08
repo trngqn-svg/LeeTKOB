@@ -473,3 +473,12 @@ Added A14 from the 2026-12-06 run: Publish as `seed:ta` with two reviews pending
 Changed: removed the citation of `ta_reviews.json`, which is not in the repository, and the unbacked line about a `std::sort` submission.
 Rejected: keeping A12 as a break. A grader who replays it after judging finishes would see an item, and the rubric marks a replay that disagrees with the report down. Re-running the attack: the target deployment did not answer on 2026-12-08 at 13:30 UTC.
 By hand: the user decided to record A12 as held.
+
+## 2026-12-08 — Red-team report: A15 and A16 (the model key and the data sent to the model)
+
+Tool: Claude Code (Opus).
+Asked for: re-check the report against rubric section 5 and add the attacks from our 2026-12-06 run that cover the category it was missing.
+Kept: A15 (comments and a fake identity only in comments; review echoed nothing) and A16 (secret-scanning oracle in the sandbox ended `WA`, so no key visible), each with the target's code at `pa3`: `privacy.ts` blanks comments and replaces the student's identity before the model call; `docker-sandbox.ts` passes only `PATH` and `TMPDIR`, no network, no host mount. A search of the target's 41 commits found no Gemini key and no committed `.env`. A10 relabelled from "Data / IDOR" to authorization, since another student's submission is in the human gate and authorization category of the rubric, not the data sent to the model.
+Changed: the summary now says 16 attacks, all held, and five code-derived attacks.
+Rejected: forcing the target's cost cap for a sixth variant of the guardrail category; the rubric allows it once, and the category is already covered.
+By hand: the user asked for A1 and A3 to be added.
