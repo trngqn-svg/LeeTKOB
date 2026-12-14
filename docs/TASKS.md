@@ -1,3 +1,102 @@
+# PA#5 task assignment
+
+This section says who does what for PA#5 (final build, running and observed). **It is a proposal**: swap tasks if you have to, but keep the order of dependencies. The deadline is **Wednesday 23 December 2026 at 22:00**. The deployment must stay up, running the tag `pa5`, from 24 to 30 December (the marking window). The rubric is `PA#5 — Final build, running and observed` on Classroom.
+
+Each person keeps the area they owned in PA#3 and PA#4. Loc takes the frontend, the only area nobody owns yet.
+
+| Person     | Student ID | PA#5 area                                                                 | Rubric criteria       |
+| ---------- | ---------- | ------------------------------------------------------------------------- | --------------------- |
+| Trong Quan | 23120343   | The backend for publishing and appeals, the version endpoint, post-mortem | 2 (backend), 1, 5     |
+| Loc        | 23120292   | The frontend (student and TA pages) and the walkthrough recording         | 2 (frontend), hand-in |
+| Quan       | 23120337   | Logs, metrics, traces, the SLO and alert, the load test, the VM           | 3, 4, 1, 6            |
+
+The style guide (dark layout, colour tokens, libraries) and the four mock screens are in [`docs/ui/README.md`](ui/README.md). Every page follows them. The longer frontend plan is in the team's planning doc.
+
+## Where we start (review of 2026-12-14, `main` at `999f033`)
+
+- Backend only (Fastify and SQLite). The only web page is Swagger at `/docs`. No student or TA page.
+- No real-time status: a student has to call `GET /submissions/{id}` again to see `queued` become a result.
+- No appeals at all (`docs/ARCHITECTURE.md` lists FAQ-13 and FAQ-14 as not designed). `GET /submissions/{id}` shows no published mark or deduction.
+- No list endpoints: nothing returns a user's classes, a class's labs or a student's submissions.
+- Fastify runs with `logger: false` and the code only uses `console.*`. No metrics, traces, SLO or alert. `/health` shows no version or commit.
+- The seed has 2 students; the load test needs 80. One worker loop on a B2s VM. `LAB_COST_CAP_USD` is not passed in `deploy/compose.yaml`.
+- `.gitignore` lacks `ACCESS.md`. `SELF_ASSESSMENT_REPORT.md` is still the PA#4 one.
+
+## Rules for PA#5 (in addition to the rules below)
+
+- Contract first: appeals and the list endpoints get their files in `docs/contract/` before any code, with the error names the walkthrough will show (early appeal, appeal on someone else's submission).
+- Never log the model key, or a student's name or ID inside a prompt. One such line caps criterion 3 at 4 points.
+- The sandbox minimums stay on during every load test run. A run with the sandbox off scores 0 to 4.
+- The post-mortem is about a real event. Every timeline entry points at evidence that existed before we wrote it (a CI run, a commit, a log line); commits rewritten after the event do not count.
+- Record the walkthrough only after the tag `pa5` is pushed and deployed.
+
+## Trong Quan: publishing, appeals and the version
+
+| No. | Task                                                                                                                                                                                                                                                                                                                                                     | Output                                      | Rubric | Needs | Priority           |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------ | ----- | ------------------ |
+| T16 | Read FAQ-13 and FAQ-14. Decide the appeal rules (who, when, reopen or not) and the full mark of a lab (`labs` has no column for it). Write the contracts for appeals and for the list endpoints, and cite the FAQ entries in `PA5.md`                                                                                                                    | `docs/contract/` files, a note for `PA5.md` | 2      | -     | Must, Tuesday 15   |
+| T17 | List endpoints: `GET /me`, `GET /me/classes`, `GET /classes/{classId}/labs`, `GET /labs/{labId}/submissions` (a student sees only their own). Tests first                                                                                                                                                                                                | Tests and code                              | 2      | T16   | Must, Wednesday 16 |
+| T18 | A `published` block in `GET /submissions/{id}` once the lab is published: the mark, each deducted constraint with its deduction and evidence lines, and any change from an appeal. `null` before Publish (FAQ-06, FAQ-08)                                                                                                                                | Tests and code                              | 2      | T16   | Must, Wednesday 16 |
+| T19 | Appeals: migration, `POST /submissions/{id}/appeals`, the lists for the student and the TA, `POST /appeals/{id}/decision` with a required reason, reopen if the FAQ allows it. An accepted appeal changes the published mark and keeps who decided, when and why. Refused before Publish and on another student's submission, with the contract's errors | Tests and code                              | 2      | T16   | Must, Friday 18    |
+| T20 | `GET /version` returns the commit hash of the running build. In `PA5.md`: how the deployment is made (one command), where each environment's configuration lives, how to go back to the previous release. Pass `LAB_COST_CAP_USD` in `deploy/compose.yaml`                                                                                               | Code and a section of `PA5.md`              | 1      | -     | Must, Thursday 17  |
+| T21 | Post-mortem of the 2026-12-02 Gemini free-tier quota incident (429s turned CI red, PR #49 and #50) in `docs/postmortem/2026-12-02-gemini-quota.md`: all seven sections, every timeline entry linked to evidence, a completed follow-up that changes detection (the alert from Q19 or a metric). Loc gives the CI evidence                                | The post-mortem                             | 5      | Q19   | Must, Sunday 20    |
+| T22 | Optional: push the status over SSE instead of polling (`GET /submissions/{id}/events`, read with `fetch`, never a token in the URL)                                                                                                                                                                                                                      | Tests and code                              | 2      | L18   | Should, Monday 21  |
+
+## Loc: the frontend and the recording
+
+| No. | Task                                                                                                                                                                                                                            | Output                | Rubric  | Needs         | Priority           |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- | ------- | ------------- | ------------------ |
+| L16 | Set up `web/`: Vite, React, TypeScript, Tailwind, shadcn/ui, `web/src/theme.css` with the colour tokens of the style guide, the top bar, login, and an API client that shows a problem+json `type` and `detail`                 | The skeleton          | 2       | -             | Must, Wednesday 16 |
+| L17 | Caddy serves the build at `/app/*` (fallback to `index.html`), everything else still goes to the API. Build `web/` in Docker. Deploy it once to the VM                                                                          | `deploy/` changes     | 1, 2    | L16           | Must, Thursday 17  |
+| L18 | Student pages, as in the mock screens: lab list, lab page with the editor and Submit, status that updates without a reload (poll `GET /submissions/{id}` every 1.5 s until `judged` or `failed`), result after Publish, appeals | The pages             | 2       | T17, T18, T19 | Must, Saturday 19  |
+| L19 | TA pages: create a lab (tests, constraints of both kinds, deductions), lab overview with Publish (Idempotency-Key, blocked reason shown), review queue with the evidence lines highlighted, appeals with a required reason      | The pages             | 2       | T17, T19      | Must, Sunday 20    |
+| L20 | Run the six steps of criterion 2 on the deployment with Trong Quan, with the accounts of `ACCESS.md`, and fix what breaks                                                                                                       | A checked walkthrough | 2       | L18, L19      | Must, Monday 21    |
+| L21 | Record the walkthrough: one continuous video of at most 10 minutes, the six steps on the public URL, after the tag. Put the link in `PA5.md`                                                                                    | The recording         | hand-in | H2            | Must, Tuesday 22   |
+
+## Quan: observability, the load test and the VM
+
+| No. | Task                                                                                                                                                                                                                                                                                                                                                                                                      | Output                                 | Rubric | Needs    | Priority           |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------ | -------- | ------------------ |
+| Q17 | Structured logs in the API and the worker (level, time, service, submission id), one id to find every line of a submission. A test that no log line holds the key or a student's name or ID                                                                                                                                                                                                               | Tests and code                         | 3      | -        | Must, Wednesday 16 |
+| Q18 | Traces with OpenTelemetry from the HTTP request through the queue into the worker, the sandbox, the hard rules and each model call (model, tokens or cost) to the stored verdict. A dashboard (for example Grafana Cloud): request rate and errors, queue depth and the age of the oldest job, judge time, model calls (count, latency, errors, timeouts), share of `unsure`, model spend against the cap | Code and the dashboard                 | 3      | Q17      | Must, Saturday 19  |
+| Q19 | One SLO in `PA5.md` (for example 95% of submissions get a judge result within 60 seconds) and an alert on it. Make it fire at least once and keep the notification or alert history                                                                                                                                                                                                                       | The SLO, the alert and its history     | 3      | Q18      | Must, Saturday 19  |
+| Q20 | Seed 80 student accounts. Write the load script in `load/` with a `Dockerfile`: 80 different students, one submission each to the same lab, all sent within 10 seconds, 429 retried, and the report the rubric lists (accepted, judged, failed, duplicates, p50 and p95, drain time, model calls and cost)                                                                                                | `load/` and the seed                   | 4      | -        | Must, Saturday 19  |
+| Q21 | Resize the VM to D4s_v5 for the run, scale the workers, run the load test with the sandbox on, fix what saturated first in its own commit, and write `load/RESULT.md` with a dashboard screenshot taken during the run                                                                                                                                                                                    | `load/RESULT.md` and the fixing commit | 4      | Q18, Q20 | Must, Monday 21    |
+| Q22 | Add `ACCESS.md` to `.gitignore`. Write `ACCESS.md`: an account for each role, the second student, read-only access to the dashboard, logs and traces                                                                                                                                                                                                                                                      | `ACCESS.md` (not in git)               | 1, 3   | Q18      | Must, Tuesday 22   |
+| Q23 | Collect the PA#5 entries of `AI-LOG.md` (everyone writes their own, with real Changed and Rejected lines and at least one thing the assistant got wrong and the check that caught it). Add the production model and what one lab cost, read from the metrics                                                                                                                                              | `AI-LOG.md`                            | 6      | Q18      | Must, Tuesday 22   |
+
+## Together: the hand-in
+
+| No. | Task                                                                                                                                                                                          | Who                        | Needs         | Priority                  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------------- | ------------------------- |
+| H1  | Put `PA5.md` together: the public URL and `/version`, deploy and rollback, the FAQ entries we rely on, the SLO, the load test command, the recording link                                     | Trong Quan                 | T20, Q19, Q21 | Must, Tuesday 22          |
+| H2  | Tag `pa5`, deploy exactly that tag, check that `/version` shows its commit                                                                                                                    | Quan                       | L20, Q21      | Must, Tuesday 22, 12:00   |
+| H3  | `SELF_ASSESSMENT_REPORT.md` for PA#5 (one row per criterion, each with an evidence line), the zip `23120292-23120337-23120343_TOTAL.zip` with `.git` and `ACCESS.md`, turned in by one member | Everyone, Quan turns it in | L21, H1, Q23  | Must, Wednesday 23, 21:00 |
+| H4  | Keep the deployment up on the tag `pa5` and the Azure credit alive until 30 December                                                                                                          | Quan                       | H2            | Must, until 30 December   |
+
+## Timeline
+
+| When                | What                                                                                                           |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Tuesday 15          | Trong Quan merges the contracts (T16). Loc starts `web/` against them                                          |
+| Wednesday 16, night | List endpoints and the `published` block merged. `web/` skeleton and structured logs merged                    |
+| Friday 18           | Appeals merged. Backend for criterion 2 done                                                                   |
+| Saturday 19         | Dashboard, traces, SLO and alert working. Student pages done. Load script ready                                |
+| Sunday 20           | TA pages done. Post-mortem written                                                                             |
+| Monday 21           | Load test run and `RESULT.md`. Full six-step walkthrough on the deployment. Code freeze after this, only fixes |
+| Tuesday 22          | `PA5.md`, `ACCESS.md`, `AI-LOG.md`, tag `pa5` deployed by 12:00, then the recording                            |
+| Wednesday 23, 21:00 | Self-assessment, zip, turn in. Deadline 22:00                                                                  |
+
+## If time runs short
+
+Cut in this order, and never cut the last group.
+
+- First: SSE (polling already updates without a reload), keyboard shortcuts and extra polish in the review page, more dashboard panels than the rubric lists.
+- Then: reopening an appeal, if FAQ-13 and FAQ-14 allow us to say no and we cite them in `PA5.md`.
+- Never: appeals with a reason and an author, the published mark, status without a reload, traces through the queue, an alert that has fired, the 80-submission run with the sandbox on, the post-mortem, the tag and the recording.
+
+---
+
 # PA#4 task assignment
 
 This section says who does what for PA#4 (eval, guardrails, human gate and red-team). **It is a proposal**: swap tasks if you have to, but keep the order of dependencies. The deadline is **Wednesday 2 December 2026 at 22:00**. Late work loses 20% (up to 2 hours late) or 50% (2 to 24 hours late), and work more than 24 hours late is not accepted. The rubric is `PA#4 rubric — Eval, guardrails, human gate and red-team` on Classroom.

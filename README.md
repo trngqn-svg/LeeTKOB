@@ -57,16 +57,17 @@ LeeTKOB/
 │   ├── PERMISSIONS.md         # What the assistant may do without asking
 │   ├── RECONSIDERATION.md     # The decisions reviewed again, with the planned spikes
 │   ├── SWAGGER-PLAN.md        # Plan for a Swagger UI page of the API, for the demo
-│   ├── TASKS.md               # Who does what for PA#3, and the timeline
+│   ├── TASKS.md               # Who does what for each PA (newest first), and the timeline
 │   ├── c4/                    # C4 diagrams: system context (C1) and containers (C2)
 │   ├── contract/              # One file per endpoint: the behaviour the tests copy
 │   ├── pa2/                   # Screenshots of the branch protection for PA#2
 │   ├── pa4/                   # Screenshots of the branch protection for PA#4: code owners and required checks
 │   ├── red-team/              # PA#4 red-team: the attack kit, the dry-run report on our own code and its logs
-│   └── swagger/               # Static Swagger UI page and OpenAPI 3.0.3 spec for the demo
-│       ├── index.html         # Swagger UI page (pinned cdnjs assets with SRI, no inline script)
-│       ├── init.js            # Starts Swagger UI on openapi.json
-│       └── openapi.json       # Hand-written OpenAPI 3.0.3 spec matching docs/contract/
+│   ├── swagger/               # Static Swagger UI page and OpenAPI 3.0.3 spec for the demo
+│   │   ├── index.html         # Swagger UI page (pinned cdnjs assets with SRI, no inline script)
+│   │   ├── init.js            # Starts Swagger UI on openapi.json
+│   │   └── openapi.json       # Hand-written OpenAPI 3.0.3 spec matching docs/contract/
+│   └── ui/                    # PA#5 frontend style guide (README.md) and the four mock screens as PNGs
 ├── eval-own/                  # Team's own eval cases: power-mod and max-subarray (clean, trap, obvious, disguised, injection)
 ├── eval-runs/                 # Committed real model eval outputs (predictions, call logs with request ids, reports)
 ├── leetkob-eval/              # The lecturer's dev set and eval.mjs. Never edit it
