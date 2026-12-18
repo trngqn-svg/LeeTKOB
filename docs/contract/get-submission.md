@@ -4,8 +4,8 @@ Reads one submission: where it is in the queue and, once it is judged, the judge
 and the result of each test. A student polls it after
 [`POST /labs/{labId}/submissions`](submit.md). It never contains a constraint verdict.
 
-Status: specified here first. Nothing in this file is implemented yet. The code and the
-tests follow in later commits (task T6 in `docs/TASKS.md`).
+Status: built (task T6), except the member `published`, which is specified here first.
+Its code and tests follow in later commits (task T18 in `docs/TASKS.md`).
 
 ## Who may call it
 
@@ -52,29 +52,33 @@ Cache-Control: private, no-store
   "sourceCode": "#include <iostream>\n...",
   "createdAt": "2026-11-26T09:15:00.000Z",
   "startedAt": "2026-11-26T09:15:01.000Z",
-  "finishedAt": "2026-11-26T09:15:03.000Z"
+  "finishedAt": "2026-11-26T09:15:03.000Z",
+  "published": null
 }
 ```
 
-| Field         | Type                                                  | Meaning                                                                         |
-| ------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `id`          | string                                                | The submission's id.                                                            |
-| `labId`       | string                                                | The lab it was sent to.                                                         |
-| `studentId`   | string                                                | The student who sent it.                                                        |
-| `status`      | `"queued"` \| `"running"` \| `"judged"` \| `"failed"` | Where it is. See "Status" below.                                                |
-| `judgeResult` | string \| null                                        | Set only when `status` is `judged`, otherwise `null`. See "Judge result" below. |
-| `judgeDetail` | object \| null                                        | Set only when `status` is `judged`, otherwise `null`. See "Judge detail" below. |
-| `sourceCode`  | string                                                | The source exactly as sent.                                                     |
-| `createdAt`   | string, ISO 8601                                      | UTC time it was stored.                                                         |
-| `startedAt`   | string \| null                                        | UTC time a worker first took it, or `null` while it has never been taken.       |
-| `finishedAt`  | string \| null                                        | UTC time it became `judged` or `failed`, otherwise `null`.                      |
+| Field         | Type                                                  | Meaning                                                                                         |
+| ------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `id`          | string                                                | The submission's id.                                                                            |
+| `labId`       | string                                                | The lab it was sent to.                                                                         |
+| `studentId`   | string                                                | The student who sent it.                                                                        |
+| `status`      | `"queued"` \| `"running"` \| `"judged"` \| `"failed"` | Where it is. See "Status" below.                                                                |
+| `judgeResult` | string \| null                                        | Set only when `status` is `judged`, otherwise `null`. See "Judge result" below.                 |
+| `judgeDetail` | object \| null                                        | Set only when `status` is `judged`, otherwise `null`. See "Judge detail" below.                 |
+| `sourceCode`  | string                                                | The source exactly as sent.                                                                     |
+| `createdAt`   | string, ISO 8601                                      | UTC time it was stored.                                                                         |
+| `startedAt`   | string \| null                                        | UTC time a worker first took it, or `null` while it has never been taken.                       |
+| `finishedAt`  | string \| null                                        | UTC time it became `judged` or `failed`, otherwise `null`.                                      |
+| `published`   | object \| null                                        | `null` until the lab is published. Then the mark and the deductions. See "After Publish" below. |
 
 The answer is the same for the student and for a TA.
 
-**Never in this answer:** a constraint verdict, evidence lines, a review item, a model
-answer, a deduction or a mark, and no test input or expected output. A student sees only
-the test results before Publish (FAQ-02, FAQ-08). A TA reads verdicts in the review
-queue ([`review-queue.md`](review-queue.md)).
+**Never in this answer before Publish:** a constraint verdict, evidence lines, a review
+item, a model answer, a deduction or a mark. **Never at all:** a test's input or expected
+output, an `unsure` verdict, a pipeline verdict the TA overruled, or whether the
+submission was in the 10% sample. A student sees only the test results before Publish
+(FAQ-02, FAQ-08). A TA reads verdicts in the review queue
+([`review-queue.md`](review-queue.md)).
 
 ### Status
 
@@ -125,6 +129,49 @@ Tests run in their order. Judging **stops at the first test that does not pass**
 holds the results up to and including that test, and `judgeResult` is that test's
 result. For `accepted`, `tests` holds every test of the lab, all `passed`.
 
+### After Publish
+
+Once the submission's lab is published, `published` holds the mark and the deductions
+(FAQ-08). The answer is still the same for the student and for a TA.
+
+```json
+"published": {
+  "publishedAt": "2026-12-21T09:00:00.000Z",
+  "appealDeadline": "2026-12-28T09:00:00.000Z",
+  "baseMark": 10,
+  "mark": 7,
+  "deductions": [
+    {
+      "constraintCode": "C1",
+      "text": "Do not call a library sort function: `std::sort`, `std::stable_sort`, `qsort`.",
+      "deduction": 3,
+      "evidence": [{ "line": 12, "text": "std::sort(a, a + n);" }],
+      "removed": false,
+      "appeal": null
+    }
+  ]
+}
+```
+
+| Field                         | Type                      | Meaning                                                                                                                                                                              |
+| ----------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `publishedAt`                 | string                    | ISO 8601 UTC time of Publish.                                                                                                                                                        |
+| `appealDeadline`              | string                    | `publishedAt` + 7 days. A deduction can be appealed until then ([`create-appeal.md`](create-appeal.md), FAQ-13).                                                                     |
+| `baseMark`                    | `10` \| `0`               | 10 for an `accepted` submission, 0 for any other judge result (FAQ-04).                                                                                                              |
+| `mark`                        | number, 0 to 10           | `baseMark` minus the `deduction` of every entry whose `removed` is `false`, never below 0 (FAQ-11).                                                                                  |
+| `deductions`                  | array                     | One entry per constraint whose final verdict is `violation`, in the lab's constraint order. Empty for a submission that is not `accepted`: its constraints are not checked (FAQ-04). |
+| `deductions[].constraintCode` | string                    | The constraint's code, used to appeal it.                                                                                                                                            |
+| `deductions[].text`           | string                    | The constraint's text, as the lab shows it.                                                                                                                                          |
+| `deductions[].deduction`      | integer ≥ 0               | Points it costs, set by the TA with the lab, once per submission (FAQ-06, FAQ-11). Never set by the model.                                                                           |
+| `deductions[].evidence`       | array of `{ line, text }` | The lines of the original source that the TA kept as evidence in the review queue.                                                                                                   |
+| `deductions[].removed`        | boolean                   | `true` when an appeal on it was accepted: it no longer counts in `mark`.                                                                                                             |
+| `deductions[].appeal`         | object \| null            | The appeal of this deduction, as in [`create-appeal.md`](create-appeal.md), with the TA's `decision` and reason once decided; `null` if none.                                        |
+
+A constraint's final verdict is the TA's `finalVerdict` when the verdict has a review
+item ([`review-decision.md`](review-decision.md)), otherwise the pipeline's `pass`. Every
+`violation` and `unsure` has a review item, and Publish waits until each one is decided,
+so no `unsure` is ever counted.
+
 ## Errors
 
 Every error is `application/problem+json` (RFC 9457), with `type`, `title`, `status` and
@@ -152,6 +199,6 @@ When several errors apply, the first one in this order wins:
 
 ## Not in this contract
 
-Listing a student's submissions or a lab's submissions, being told when judging ends
-(real-time results are PA#5), requeueing a `failed` submission, and what a student sees
-after Publish (PA#5).
+Listing submissions ([`list-lab-submissions.md`](list-lab-submissions.md)), being told
+when judging ends without polling, requeueing a `failed` submission, and which of a
+student's submissions counts as their mark for the lab.
