@@ -111,8 +111,10 @@ sudo install -D --mode 600 --owner root deploy/leetkob.env.example /etc/leetkob/
 
 # The sandbox image the worker starts containers from, then the stack.
 sudo docker build --tag leetkob-sandbox docker/sandbox
-sudo docker compose --env-file /etc/leetkob/leetkob.env --file deploy/compose.yaml up --detach --build
+sudo GIT_COMMIT="$(git rev-parse HEAD)" docker compose --env-file /etc/leetkob/leetkob.env --file deploy/compose.yaml up --detach --build
 ```
+
+`GIT_COMMIT` is the commit checked out; the image keeps it and `GET /version` answers it. Without it `/version` says `unknown`.
 
 The worker is in the Compose profile `worker`, so add `--profile worker` to the last command (before `up`) to start it. It stops at start with a message if `LLM_API_KEY` or `LLM_MODEL` is empty and `MODEL_OFF` is not `1`.
 
@@ -129,7 +131,7 @@ Written for a teammate who has to fix the deployment alone. Every command below 
 ```bash
 cd ~/LeeTKOB
 # A short name for the Compose command used below. Run it once per login.
-dc() { sudo docker compose --env-file /etc/leetkob/leetkob.env --file deploy/compose.yaml --profile worker "$@"; }
+dc() { sudo GIT_COMMIT="$(git rev-parse HEAD)" docker compose --env-file /etc/leetkob/leetkob.env --file deploy/compose.yaml --profile worker "$@"; }
 ```
 
 **1. Is it down, and which part?**

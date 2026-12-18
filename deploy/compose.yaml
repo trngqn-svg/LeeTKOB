@@ -3,7 +3,11 @@
 # repository root on the VM, with the settings file that only root can read:
 #
 #   sudo docker build --tag leetkob-sandbox docker/sandbox
-#   sudo docker compose --env-file /etc/leetkob/leetkob.env --file deploy/compose.yaml up --detach --build
+#   sudo GIT_COMMIT=$(git rev-parse HEAD) docker compose \
+#     --env-file /etc/leetkob/leetkob.env --file deploy/compose.yaml --profile worker up --detach --build
+#
+# GIT_COMMIT comes from the shell, not the env file: it is the commit checked out, and
+# GET /version answers it (PA5.md, "Deploy and roll back").
 #
 # deploy/leetkob.env.example lists what that file holds. Compose reads it only to fill
 # the ${...} below; each service gets only the variables it names here, so the model
@@ -33,6 +37,8 @@ services:
     build:
       context: ..
       dockerfile: docker/app/Dockerfile
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-unknown}
     image: leetkob-app
     restart: unless-stopped
     # The schema and the test accounts first (idempotent), then the server.
@@ -70,12 +76,14 @@ services:
     # The key and the model may be empty only with MODEL_OFF=1. The worker checks that
     # itself when it starts (readPipelineConfig) and stops with a message otherwise,
     # which Compose cannot express. MODEL_DELAY_MS spaces the calls for the rate limit.
+    # LAB_COST_CAP_USD is the model spend per lab (empty: 0.05, src/judge/pipeline.ts).
     environment:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-}
       MODEL_OFF: ${MODEL_OFF:-}
       MODEL_TIMEOUT_MS: ${MODEL_TIMEOUT_MS:-}
       MODEL_DELAY_MS: ${MODEL_DELAY_MS:-}
+      LAB_COST_CAP_USD: ${LAB_COST_CAP_USD:-}
       SANDBOX_IMAGE: leetkob-sandbox
     # The Docker socket, to start the sandbox containers. It is root on the VM, so the
     # worker opens no port. It runs as the node user, in the group that owns the socket.

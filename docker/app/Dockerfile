@@ -23,6 +23,10 @@ ENV NODE_ENV=production \
     DB_PATH=/data/leetkob.db \
     HOST=0.0.0.0 \
     PORT=3000
+# GET /version answers this (docs/contract/get-version.md). Last, so a new commit
+# does not throw away the npm ci layer. deploy/compose.yaml passes it.
+ARG GIT_COMMIT=unknown
+ENV GIT_COMMIT=$GIT_COMMIT
 USER node
 EXPOSE 3000
 
