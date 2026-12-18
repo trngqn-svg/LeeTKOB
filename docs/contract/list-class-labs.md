@@ -3,8 +3,7 @@
 Lists the labs of one class, without their statements or tests. The full lab is
 [`GET /labs/{labId}`](get-lab.md).
 
-Status: specified here first. Nothing in this file is implemented yet. The code and the
-tests follow in later commits (task T17 in `docs/TASKS.md`).
+Status: built (task T17 in `docs/TASKS.md`), tested in `tests/contract/list-class-labs.test.ts`.
 
 ## Who may call it
 

@@ -3,8 +3,7 @@
 Reads the account behind the token. The web pages call it after login to know the role
 and which pages to show.
 
-Status: specified here first. Nothing in this file is implemented yet. The code and the
-tests follow in later commits (task T17 in `docs/TASKS.md`).
+Status: built (task T17 in `docs/TASKS.md`), tested in `tests/contract/get-me.test.ts`.
 
 ## Who may call it
 

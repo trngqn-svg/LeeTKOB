@@ -3,8 +3,7 @@
 Lists the classes the caller belongs to. A TA and a student start from here to reach the
 labs of their class ([`list-class-labs.md`](list-class-labs.md)).
 
-Status: specified here first. Nothing in this file is implemented yet. The code and the
-tests follow in later commits (task T17 in `docs/TASKS.md`).
+Status: built (task T17 in `docs/TASKS.md`), tested in `tests/contract/get-me.test.ts`.
 
 ## Who may call it
 

@@ -4,8 +4,9 @@ Reads one submission: where it is in the queue and, once it is judged, the judge
 and the result of each test. A student polls it after
 [`POST /labs/{labId}/submissions`](submit.md). It never contains a constraint verdict.
 
-Status: built (task T6), except the member `published`, which is specified here first.
-Its code and tests follow in later commits (task T18 in `docs/TASKS.md`).
+Status: built (task T6). The member `published` is built in task T18 and tested in
+`tests/contract/get-submission-published.test.ts`; its `removed` and `appeal` stay `false`
+and `null` until appeals are built (task T19).
 
 ## Who may call it
 
