@@ -4,8 +4,7 @@ Lists the submissions of one lab. A student gets **only their own**; a TA of the
 gets every student's. The list carries no source code: one submission is
 [`GET /submissions/{submissionId}`](get-submission.md).
 
-Status: specified here first. Nothing in this file is implemented yet. The code and the
-tests follow in later commits (task T17 in `docs/TASKS.md`).
+Status: built (task T17 in `docs/TASKS.md`), tested in `tests/contract/list-lab-submissions.test.ts`.
 
 ## Who may call it
 

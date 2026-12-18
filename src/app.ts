@@ -4,6 +4,7 @@ import { sendProblem } from "./problems.ts";
 import { registerHealth } from "./routes/health.ts";
 import { registerLabs } from "./routes/labs.ts";
 import { registerLogin } from "./routes/login.ts";
+import { registerMe } from "./routes/me.ts";
 import { registerPublish } from "./routes/publish.ts";
 import { registerReview } from "./routes/review.ts";
 import { registerSubmissions } from "./routes/submissions.ts";
@@ -64,6 +65,7 @@ export function buildApp(store: Store, db?: DatabaseSync) {
   registerHealth(app);
   if (db) {
     registerLogin(app, db, store.now);
+    registerMe(app, db, store.now);
     registerLabs(app, db, store.now);
     registerSubmissions(app, db, store.now);
     registerReview(app, db, store.now, store.random);

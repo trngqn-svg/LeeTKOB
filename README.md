@@ -105,8 +105,9 @@ LeeTKOB/
 │   └── routes/                # One file per group of endpoints
 │       ├── health.ts          # GET /health
 │       ├── login.ts           # POST /auth/login
-│       ├── labs.ts            # POST /classes/{classId}/labs and GET /labs/{labId}
-│       ├── submissions.ts     # Submit, and GET /submissions/{submissionId}
+│       ├── me.ts              # GET /me and GET /me/classes
+│       ├── labs.ts            # Create a lab, GET /labs/{labId}, and the labs of a class
+│       ├── submissions.ts     # Submit, GET /submissions/{submissionId}, and the submissions of a lab
 │       ├── review.ts          # The review queue and the TA's decision
 │       └── publish.ts         # POST /labs/{labId}/publish
 └── tests/

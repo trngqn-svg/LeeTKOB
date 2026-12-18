@@ -410,6 +410,53 @@ export function registerLabs(
       });
     },
   );
+
+  // No statement, tests or constraints: those are GET /labs/{labId}.
+  const listLabs = db.prepare(`
+    SELECT l.id, l.title, l.status, l.deadline, p.published_at AS publishedAt,
+           l.created_at AS createdAt
+      FROM labs l LEFT JOIN publications p ON p.lab_id = l.id
+     WHERE l.class_id = ?
+     ORDER BY l.created_at DESC, l.rowid DESC`);
+
+  app.get<{ Params: { classId: string } }>(
+    "/classes/:classId/labs",
+    (request, reply) => {
+      const { classId } = request.params;
+      const instance = `/classes/${classId}/labs`;
+
+      const user = authenticate(db, request.headers.authorization, now());
+      if (!user) {
+        return sendProblem(
+          reply,
+          "unauthenticated",
+          instance,
+          "Send a valid Bearer token.",
+        );
+      }
+      if (user.role === "admin") {
+        return sendProblem(
+          reply,
+          "role-not-allowed",
+          instance,
+          "An admin has no access to labs.",
+          { requiredRole: ["ta", "student"] },
+        );
+      }
+      // A member's class exists, so one check covers both causes, with the same answer.
+      if (!isMember(db, user.id, classId)) {
+        return sendProblem(
+          reply,
+          "class-not-found",
+          instance,
+          "No class with this id is yours.",
+        );
+      }
+      return reply
+        .header("cache-control", "private, no-store")
+        .send({ labs: listLabs.all(classId) });
+    },
+  );
 }
 
 interface LabRow {
