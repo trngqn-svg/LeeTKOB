@@ -198,6 +198,54 @@ export function registerSubmissions(
       FROM submissions s JOIN labs l ON l.id = s.lab_id
      WHERE s.id = ?`);
 
+  const findPublication = db.prepare(
+    "SELECT published_at FROM publications WHERE lab_id = ?",
+  );
+  // The final verdict is the TA's when the verdict has a review item, else the pipeline's
+  // (docs/contract/get-submission.md, "After Publish"). Publish waits for every item, so
+  // no unsure is left here.
+  const findDeductions = db.prepare(`
+    SELECT c.code, c.text, c.deduction, COALESCE(r.final_evidence, v.evidence) AS evidence
+      FROM verdicts v
+      JOIN lab_constraints c ON c.id = v.constraint_id
+      LEFT JOIN review_items r ON r.verdict_id = v.id
+     WHERE v.submission_id = ? AND COALESCE(r.final_verdict, v.verdict) = 'violation'
+     ORDER BY c.id`);
+
+  // null until the lab is published (FAQ-08). Only an accepted submission starts at 10 and
+  // has its constraints counted (FAQ-04); the mark never goes below 0 (FAQ-11).
+  function publishedBlock(row: SubmissionRow) {
+    const publication = findPublication.get(row.lab_id) as
+      { published_at: string } | undefined;
+    if (!publication) return null;
+    const accepted = row.judge_result === "accepted";
+    const deductions = accepted
+      ? (findDeductions.all(row.id) as unknown as DeductionRow[]).map((d) => ({
+          constraintCode: d.code,
+          text: d.text,
+          deduction: d.deduction,
+          evidence: JSON.parse(d.evidence) as unknown,
+          // An accepted appeal sets removed and fills appeal (T19).
+          removed: false,
+          appeal: null,
+        }))
+      : [];
+    const baseMark = accepted ? 10 : 0;
+    const lost = deductions
+      .filter((d) => !d.removed)
+      .reduce((sum, d) => sum + d.deduction, 0);
+    const appealDeadline = new Date(
+      new Date(publication.published_at).getTime() + 7 * 24 * 60 * 60 * 1000,
+    ).toISOString();
+    return {
+      publishedAt: publication.published_at,
+      appealDeadline,
+      baseMark,
+      mark: Math.max(0, baseMark - lost),
+      deductions,
+    };
+  }
+
   app.get<{ Params: { submissionId: string } }>(
     "/submissions/:submissionId",
     (request, reply) => {
@@ -255,6 +303,7 @@ export function registerSubmissions(
         createdAt: row.created_at,
         startedAt: row.started_at,
         finishedAt: row.finished_at,
+        published: publishedBlock(row),
       });
     },
   );
@@ -323,6 +372,13 @@ interface SubmissionRow {
   started_at: string | null;
   finished_at: string | null;
   class_id: string;
+}
+
+interface DeductionRow {
+  code: string;
+  text: string;
+  deduction: number;
+  evidence: string;
 }
 
 interface LabRow {
