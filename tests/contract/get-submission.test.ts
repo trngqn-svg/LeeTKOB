@@ -222,6 +222,7 @@ describe("200 — the student who sent it", () => {
       createdAt: "2026-11-25T09:00:00.000Z",
       startedAt: null,
       finishedAt: null,
+      published: null,
     });
   });
 
@@ -237,6 +238,7 @@ describe("200 — the student who sent it", () => {
       createdAt: "2026-11-25T08:00:00.000Z",
       startedAt: "2026-11-25T08:00:01.000Z",
       finishedAt: "2026-11-25T08:00:03.000Z",
+      published: null,
     });
   });
 
