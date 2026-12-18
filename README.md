@@ -38,6 +38,7 @@ LeeTKOB/
 ├── PA2.md                     # What was handed in for PA#2
 ├── PA3.md                     # What is handed in for PA#3: URL, accounts, video, CI, eval runs
 ├── PA4.md                     # What is handed in for PA#4: eval gate, repeated runs, guardrails, red-team
+├── PA5.md                     # What is handed in for PA#5: URL, deploy and rollback, FAQ entries, SLO, load test
 ├── SELF_ASSESSMENT_REPORT.md  # The team's self-assessment of the current PA (PA#3; git history keeps PA#2)
 ├── eslint.config.js           # ESLint 9 and typescript-eslint settings
 ├── package.json               # Scripts and dependencies (package-lock.json pins them)
