@@ -272,6 +272,37 @@
         }
       }
     },
+    "/version": {
+      "get": {
+        "summary": "The running build",
+        "description": "Who may call it: Anyone (no authentication). Contract: docs/contract/get-version.md.",
+        "responses": {
+          "200": {
+            "description": "The commit the image was built from, or \"unknown\"",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["commit"],
+                  "properties": {
+                    "commit": {
+                      "type": "string",
+                      "example": "e5f67fdc3f1d2a0b9c8e7d6f5a4b3c2d1e0f9a8b"
+                    }
+                  }
+                },
+                "example": {
+                  "commit": "e5f67fdc3f1d2a0b9c8e7d6f5a4b3c2d1e0f9a8b"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
+        }
+      }
+    },
     "/auth/login": {
       "post": {
         "summary": "Exchange email and password for a Bearer token",
