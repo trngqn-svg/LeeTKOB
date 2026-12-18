@@ -4,6 +4,55 @@ This file grows until the hand-in (task H1 in `docs/TASKS.md`): the public URL a
 `/version`, deploy and rollback, the SLO, the load test and the recording are added by
 their tasks.
 
+## Deploy and roll back
+
+The deployment is one VM in Azure Korea Central running `deploy/compose.yaml` (Caddy, the
+API, the judge worker, the SQLite file on the `data` volume). The full runbook is
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md), sections 7.1 and 7.2.
+
+**Which build is running.** `GET /version` answers the commit the image was built from
+([`get-version.md`](docs/contract/get-version.md)):
+
+```bash
+curl -s https://leetkob-hcmus.koreacentral.cloudapp.azure.com/version
+# {"commit":"<full hash>"}   compare with: git rev-parse pa5
+```
+
+**Deploy, one command,** from the clone of the repository on the VM:
+
+```bash
+git fetch --tags && git checkout pa5 && sudo GIT_COMMIT="$(git rev-parse HEAD)" docker compose --env-file /etc/leetkob/leetkob.env --file deploy/compose.yaml --profile worker up --detach --build
+```
+
+It rebuilds the app image with the commit inside, restarts the API and the worker, and
+keeps the `data` volume. The API applies new migrations when it starts. Rebuild the
+sandbox image first (`sudo docker build --tag leetkob-sandbox docker/sandbox`) only when
+`docker/sandbox/` changed.
+
+**Where each environment's configuration lives.** Nothing secret is in git.
+
+| Environment | Configuration                                                                                                                                                                            | Secrets                                         |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| The VM      | `/etc/leetkob/leetkob.env`, root-only (mode 600). Its keys are listed in [`deploy/leetkob.env.example`](deploy/leetkob.env.example); Compose passes each service only the ones it names. | The model key and `SEED_PASSWORD`, in that file |
+| CI          | `.github/workflows/`; the real-model `checker` job reads the repository secrets.                                                                                                         | `LLM_API_KEY`, `LLM_MODEL` (repository secrets) |
+| A laptop    | `.env`, copied from [`.env.example`](.env.example), git-ignored.                                                                                                                         | Your own key, if any (`MODEL_OFF=1` needs none) |
+
+`LAB_COST_CAP_USD` (the model spend per lab, default 0.05) is set in the VM's file and
+reaches the worker through `deploy/compose.yaml`.
+
+**Roll back to the previous release.** Take a backup of the database first
+(`docs/DEPLOYMENT.md`, section 7.2, step 7), then run the deploy command with the
+previous tag or commit instead of `pa5`, for example `pa4`:
+
+```bash
+git checkout pa4 && sudo GIT_COMMIT="$(git rev-parse HEAD)" docker compose --env-file /etc/leetkob/leetkob.env --file deploy/compose.yaml --profile worker up --detach --build
+```
+
+`/version` then answers the old commit. The database stays: migrations only add tables
+and columns, and older code ignores the ones it does not know, so it runs on the newer
+file. If a release ever changes or drops a column, the rollback is the backup restored
+with the old commit (section 7.2, step 7).
+
 ## The FAQ entries we rely on
 
 Where the brief is silent, the deployment follows the product owners' FAQ,

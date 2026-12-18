@@ -3,7 +3,7 @@
 # repository root on the VM, with the settings file that only root can read:
 #
 #   sudo docker build --tag leetkob-sandbox docker/sandbox
-#   GIT_COMMIT=$(git rev-parse HEAD) sudo --preserve-env=GIT_COMMIT docker compose \
+#   sudo GIT_COMMIT=$(git rev-parse HEAD) docker compose \
 #     --env-file /etc/leetkob/leetkob.env --file deploy/compose.yaml --profile worker up --detach --build
 #
 # GIT_COMMIT comes from the shell, not the env file: it is the commit checked out, and
