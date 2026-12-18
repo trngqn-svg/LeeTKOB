@@ -258,6 +258,57 @@ export function registerSubmissions(
       });
     },
   );
+
+  const findLabClass = db.prepare("SELECT class_id FROM labs WHERE id = ?");
+  // A student's own rows, or every row for a TA (student_id = NULL matches all).
+  const listSubmissions = db.prepare(`
+    SELECT id, student_id AS studentId, status,
+           CASE WHEN status = 'judged' THEN judge_result END AS judgeResult,
+           created_at AS createdAt, finished_at AS finishedAt
+      FROM submissions
+     WHERE lab_id = ? AND (? IS NULL OR student_id = ?)
+     ORDER BY created_at DESC, rowid DESC`);
+
+  app.get<{ Params: { labId: string } }>(
+    "/labs/:labId/submissions",
+    (request, reply) => {
+      const { labId } = request.params;
+      const instance = `/labs/${labId}/submissions`;
+
+      const user = authenticate(db, request.headers.authorization, now());
+      if (!user) {
+        return sendProblem(
+          reply,
+          "unauthenticated",
+          instance,
+          "Send a valid Bearer token.",
+        );
+      }
+      if (user.role === "admin") {
+        return sendProblem(
+          reply,
+          "role-not-allowed",
+          instance,
+          "An admin has no access to submissions.",
+          { requiredRole: ["ta", "student"] },
+        );
+      }
+      const lab = findLabClass.get(labId) as { class_id: string } | undefined;
+      // Same answer for "no such lab" and "not your class": ids of other classes must not leak.
+      if (!lab || !isMember(db, user.id, lab.class_id)) {
+        return sendProblem(
+          reply,
+          "lab-not-found",
+          instance,
+          "No lab with this id is in your classes.",
+        );
+      }
+      const only = user.role === "student" ? user.id : null;
+      return reply
+        .header("cache-control", "private, no-store")
+        .send({ submissions: listSubmissions.all(labId, only, only) });
+    },
+  );
 }
 
 interface SubmissionRow {
