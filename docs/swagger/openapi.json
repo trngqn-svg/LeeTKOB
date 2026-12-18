@@ -5,7 +5,11 @@
     "version": "0.2.0",
     "description": "Constraint review API for C++ lab submissions (CSC13114).\n\n**Notice:** The seeded test accounts (`ta1@leetkob.example`, `student1@leetkob.example`, etc.) hold no real student data. Type the password from `PA3.md` when logging in.\n\n### Demo in 8 steps\n1. `POST /auth/login` as `ta1@leetkob.example`, copy `token`, and click **Authorize**.\n2. `POST /classes/class-a/labs`: create the lab (example uses `power-mod`), copy its `id`.\n3. `POST /auth/login` as `student1@leetkob.example`, then click **Authorize** again with the student's token.\n4. `POST /labs/{labId}/submissions`: submit a solution, copy `submissionId`.\n5. `GET /submissions/{submissionId}` until `status` is `judged`.\n6. Log in as `ta1@leetkob.example` again and Authorize, then call `GET /labs/{labId}/review-queue`.\n7. `POST /review-items/{itemId}/decision` for each pending review item.\n8. `POST /labs/{labId}/publish` (with an `Idempotency-Key` header)."
   },
-  "servers": [{ "url": "/" }],
+  "servers": [
+    {
+      "url": "/"
+    }
+  ],
   "components": {
     "securitySchemes": {
       "bearer": {
@@ -18,11 +22,22 @@
         "type": "object",
         "required": ["type", "title", "status", "instance"],
         "properties": {
-          "type": { "type": "string", "format": "uri" },
-          "title": { "type": "string" },
-          "status": { "type": "integer" },
-          "detail": { "type": "string" },
-          "instance": { "type": "string" }
+          "type": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          }
         },
         "additionalProperties": true
       },
@@ -31,22 +46,41 @@
         "required": ["line", "text"],
         "additionalProperties": false,
         "properties": {
-          "line": { "type": "integer", "minimum": 1 },
-          "text": { "type": "string" }
+          "line": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "text": {
+            "type": "string"
+          }
         }
       },
       "LabConstraint": {
         "type": "object",
         "required": ["code", "text", "kind", "bannedNames", "deduction"],
         "properties": {
-          "code": { "type": "string", "example": "C1" },
-          "text": { "type": "string" },
-          "kind": { "type": "string", "enum": ["ban_list", "semantic"] },
+          "code": {
+            "type": "string",
+            "example": "C1"
+          },
+          "text": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["ban_list", "semantic"]
+          },
           "bannedNames": {
             "type": "array",
-            "items": { "type": "string" }
+            "items": {
+              "type": "string"
+            }
           },
-          "deduction": { "type": "integer", "minimum": 0, "maximum": 10 }
+          "deduction": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          }
         }
       },
       "ReviewItem": {
@@ -62,12 +96,18 @@
           "reviewedAt"
         ],
         "properties": {
-          "id": { "type": "integer", "minimum": 1 },
+          "id": {
+            "type": "integer",
+            "minimum": 1
+          },
           "reason": {
             "type": "string",
             "enum": ["violation", "unsure", "sample"]
           },
-          "status": { "type": "string", "enum": ["pending", "reviewed"] },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "reviewed"]
+          },
           "finalVerdict": {
             "type": "string",
             "nullable": true,
@@ -76,10 +116,18 @@
           "finalEvidence": {
             "type": "array",
             "nullable": true,
-            "items": { "$ref": "#/components/schemas/EvidenceLine" }
+            "items": {
+              "$ref": "#/components/schemas/EvidenceLine"
+            }
           },
-          "note": { "type": "string", "nullable": true },
-          "reviewedBy": { "type": "string", "nullable": true },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "reviewedBy": {
+            "type": "string",
+            "nullable": true
+          },
           "reviewedAt": {
             "type": "string",
             "format": "date-time",
@@ -93,7 +141,9 @@
         "description": "Invalid query parameter (`https://leetkob.example/problems/invalid-query` — `Query parameter is invalid`)",
         "content": {
           "application/problem+json": {
-            "schema": { "$ref": "#/components/schemas/Problem" },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
             "example": {
               "type": "https://leetkob.example/problems/invalid-query",
               "title": "Query parameter is invalid",
@@ -108,7 +158,9 @@
         "description": "Missing, unknown, or expired Bearer token (`https://leetkob.example/problems/unauthenticated` — `Authentication required`)",
         "content": {
           "application/problem+json": {
-            "schema": { "$ref": "#/components/schemas/Problem" },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
             "example": {
               "type": "https://leetkob.example/problems/unauthenticated",
               "title": "Authentication required",
@@ -122,7 +174,9 @@
         "description": "Caller role may not call this endpoint (`https://leetkob.example/problems/role-not-allowed` — `Your role may not do this`)",
         "content": {
           "application/problem+json": {
-            "schema": { "$ref": "#/components/schemas/Problem" },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
             "example": {
               "type": "https://leetkob.example/problems/role-not-allowed",
               "title": "Your role may not do this",
@@ -137,7 +191,9 @@
         "description": "Content-Type is not application/json (`https://leetkob.example/problems/unsupported-media-type` — `Unsupported media type`)",
         "content": {
           "application/problem+json": {
-            "schema": { "$ref": "#/components/schemas/Problem" },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
             "example": {
               "type": "https://leetkob.example/problems/unsupported-media-type",
               "title": "Unsupported media type",
@@ -151,13 +207,20 @@
         "description": "Missing body, invalid JSON, unknown field, or field rule violation (`https://leetkob.example/problems/validation-failed` — `Request body is invalid`)",
         "content": {
           "application/problem+json": {
-            "schema": { "$ref": "#/components/schemas/Problem" },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
             "example": {
               "type": "https://leetkob.example/problems/validation-failed",
               "title": "Request body is invalid",
               "status": 422,
               "instance": "/auth/login",
-              "errors": [{ "pointer": "/email", "message": "Required." }]
+              "errors": [
+                {
+                  "pointer": "/email",
+                  "message": "Required."
+                }
+              ]
             }
           }
         }
@@ -166,7 +229,9 @@
         "description": "Unexpected server error (`https://leetkob.example/problems/internal` — `Internal server error`)",
         "content": {
           "application/problem+json": {
-            "schema": { "$ref": "#/components/schemas/Problem" },
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
             "example": {
               "type": "https://leetkob.example/problems/internal",
               "title": "Internal server error",
@@ -192,10 +257,15 @@
                   "type": "object",
                   "required": ["status"],
                   "properties": {
-                    "status": { "type": "string", "example": "ok" }
+                    "status": {
+                      "type": "string",
+                      "example": "ok"
+                    }
                   }
                 },
-                "example": { "status": "ok" }
+                "example": {
+                  "status": "ok"
+                }
               }
             }
           }
@@ -271,7 +341,9 @@
             "description": "Invalid credentials (`https://leetkob.example/problems/invalid-credentials` — `Email or password is wrong`)",
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/Problem" },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
                 "example": {
                   "type": "https://leetkob.example/problems/invalid-credentials",
                   "title": "Email or password is wrong",
@@ -287,7 +359,9 @@
           "422": {
             "$ref": "#/components/responses/Problem422ValidationFailed"
           },
-          "500": { "$ref": "#/components/responses/Problem500Internal" }
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
         }
       }
     },
@@ -295,13 +369,19 @@
       "post": {
         "summary": "Create a lab in a class",
         "description": "Who may call it: `ta` assigned to `classId` only. A TA of another class gets `class-not-found` (404). `student` or `admin` gets `role-not-allowed` (403).",
-        "security": [{ "bearer": [] }],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "classId",
             "in": "path",
             "required": true,
-            "schema": { "type": "string" },
+            "schema": {
+              "type": "string"
+            },
             "example": "class-a",
             "description": "Opaque class id."
           }
@@ -353,8 +433,12 @@
                       "required": ["input", "expectedOutput"],
                       "additionalProperties": false,
                       "properties": {
-                        "input": { "type": "string" },
-                        "expectedOutput": { "type": "string" }
+                        "input": {
+                          "type": "string"
+                        },
+                        "expectedOutput": {
+                          "type": "string"
+                        }
                       }
                     }
                   },
@@ -454,7 +538,9 @@
             "description": "Class not found or TA not assigned (`https://leetkob.example/problems/class-not-found` — `Class not found`)",
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/Problem" },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
                 "example": {
                   "type": "https://leetkob.example/problems/class-not-found",
                   "title": "Class not found",
@@ -468,7 +554,9 @@
             "description": "Body exceeds 8 MiB (`https://leetkob.example/problems/payload-too-large` — `Request body is too large`)",
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/Problem" },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
                 "example": {
                   "type": "https://leetkob.example/problems/payload-too-large",
                   "title": "Request body is too large",
@@ -485,7 +573,74 @@
           "422": {
             "$ref": "#/components/responses/Problem422ValidationFailed"
           },
-          "500": { "$ref": "#/components/responses/Problem500Internal" }
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
+        }
+      },
+      "get": {
+        "summary": "List the labs of a class",
+        "description": "`ta` or `student` member of the class. Contract: docs/contract/list-class-labs.md.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Labs of the class, newest first",
+            "content": {
+              "application/json": {
+                "example": {
+                  "labs": [
+                    {
+                      "id": "lab-7f3c2a",
+                      "title": "Merge sort",
+                      "status": "published",
+                      "deadline": "2026-12-20T17:00:00.000Z",
+                      "publishedAt": "2026-12-21T09:00:00.000Z",
+                      "createdAt": "2026-12-14T09:00:00.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403RoleNotAllowed"
+          },
+          "404": {
+            "description": "No such class, or the caller is not a member (`https://leetkob.example/problems/class-not-found` — `Class not found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/class-not-found",
+                  "title": "Class not found",
+                  "status": 404,
+                  "instance": "/classes/class-a/labs"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
         }
       }
     },
@@ -493,19 +648,28 @@
       "get": {
         "summary": "Read one lab",
         "description": "Who may call it: `ta` or `student` of the lab's class. Only a `ta` may send `?include=tests` (a student gets `role-not-allowed`). Non-members get `lab-not-found` (404); `admin` gets `role-not-allowed` (403).",
-        "security": [{ "bearer": [] }],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "labId",
             "in": "path",
             "required": true,
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           },
           {
             "name": "include",
             "in": "query",
             "required": false,
-            "schema": { "type": "string", "enum": ["tests"] },
+            "schema": {
+              "type": "string",
+              "enum": ["tests"]
+            },
             "description": "Optional. Only `tests` is allowed (TA only)."
           }
         ],
@@ -547,7 +711,9 @@
               }
             }
           },
-          "400": { "$ref": "#/components/responses/Problem400InvalidQuery" },
+          "400": {
+            "$ref": "#/components/responses/Problem400InvalidQuery"
+          },
           "401": {
             "$ref": "#/components/responses/Problem401Unauthenticated"
           },
@@ -558,7 +724,9 @@
             "description": "Lab not found or caller is not in the lab's class (`https://leetkob.example/problems/lab-not-found` — `Lab not found`)",
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/Problem" },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
                 "example": {
                   "type": "https://leetkob.example/problems/lab-not-found",
                   "title": "Lab not found",
@@ -568,7 +736,9 @@
               }
             }
           },
-          "500": { "$ref": "#/components/responses/Problem500Internal" }
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
         }
       }
     },
@@ -576,13 +746,19 @@
       "post": {
         "summary": "Submit C++17 source code to a lab",
         "description": "Who may call it: `student` enrolled in the lab's class only. `ta` or `admin` gets `role-not-allowed` (403). Non-member gets `lab-not-found` (404). Queued immediately; poll `GET /submissions/{submissionId}`.",
-        "security": [{ "bearer": [] }],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "labId",
             "in": "path",
             "required": true,
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "requestBody": {
@@ -631,7 +807,9 @@
             "description": "Lab not found or student not in the lab's class (`https://leetkob.example/problems/lab-not-found` — `Lab not found`)",
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/Problem" },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
                 "example": {
                   "type": "https://leetkob.example/problems/lab-not-found",
                   "title": "Lab not found",
@@ -645,7 +823,9 @@
             "description": "Lab already published (`https://leetkob.example/problems/lab-published` — `The lab is already published`) or deadline passed (`https://leetkob.example/problems/deadline-passed` — `The deadline has passed`)",
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/Problem" },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
                 "examples": {
                   "labPublished": {
                     "value": {
@@ -673,7 +853,9 @@
             "description": "Body (>256 KiB) or sourceCode (>64 KiB) too large (`https://leetkob.example/problems/payload-too-large` — `Request body is too large`)",
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/Problem" },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
                 "example": {
                   "type": "https://leetkob.example/problems/payload-too-large",
                   "title": "Request body is too large",
@@ -694,7 +876,9 @@
             "description": "Pending or per-minute limit exceeded (`https://leetkob.example/problems/too-many-submissions` — `Too many submissions`)",
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/Problem" },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
                 "example": {
                   "type": "https://leetkob.example/problems/too-many-submissions",
                   "title": "Too many submissions",
@@ -706,21 +890,94 @@
               }
             }
           },
-          "500": { "$ref": "#/components/responses/Problem500Internal" }
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
+        }
+      },
+      "get": {
+        "summary": "List the submissions of a lab",
+        "description": "A student sees only their own; a TA of the class sees all. Contract: docs/contract/list-lab-submissions.md.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "labId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Submissions, newest first, without source code",
+            "content": {
+              "application/json": {
+                "example": {
+                  "submissions": [
+                    {
+                      "id": "sub-91d0e4",
+                      "studentId": "u-st-1",
+                      "status": "judged",
+                      "judgeResult": "accepted",
+                      "createdAt": "2026-12-15T09:15:00.000Z",
+                      "finishedAt": "2026-12-15T09:15:03.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403RoleNotAllowed"
+          },
+          "404": {
+            "description": "No such lab, or the caller is not a member of its class (`https://leetkob.example/problems/lab-not-found` — `Lab not found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/lab-not-found",
+                  "title": "Lab not found",
+                  "status": 404,
+                  "instance": "/labs/lab-7f3c2a/submissions"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
         }
       }
     },
     "/submissions/{submissionId}": {
       "get": {
         "summary": "Poll submission status and test results",
-        "description": "Who may call it: the `student` who sent it, or a `ta` of the lab's class. Others get `submission-not-found` (404); `admin` gets `role-not-allowed` (403). Never returns constraint verdicts.",
-        "security": [{ "bearer": [] }],
+        "description": "Who may call it: the `student` who sent it, or a `ta` of the lab's class. Others get `submission-not-found` (404); `admin` gets `role-not-allowed` (403). Never returns constraint verdicts. After Publish, `published` holds the mark and the deductions (docs/contract/get-submission.md).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "submissionId",
             "in": "path",
             "required": true,
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -736,13 +993,18 @@
                   "judgeResult": "accepted",
                   "judgeDetail": {
                     "tests": [
-                      { "position": 1, "result": "passed", "timeMs": 4 }
+                      {
+                        "position": 1,
+                        "result": "passed",
+                        "timeMs": 4
+                      }
                     ]
                   },
                   "sourceCode": "#include <iostream>\n...",
                   "createdAt": "2026-11-26T09:15:00.000Z",
                   "startedAt": "2026-11-26T09:15:01.000Z",
-                  "finishedAt": "2026-11-26T09:15:03.000Z"
+                  "finishedAt": "2026-11-26T09:15:03.000Z",
+                  "published": null
                 }
               }
             }
@@ -757,7 +1019,9 @@
             "description": "Submission not found or caller cannot view it (`https://leetkob.example/problems/submission-not-found` — `Submission not found`)",
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/Problem" },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
                 "example": {
                   "type": "https://leetkob.example/problems/submission-not-found",
                   "title": "Submission not found",
@@ -767,7 +1031,9 @@
               }
             }
           },
-          "500": { "$ref": "#/components/responses/Problem500Internal" }
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
         }
       }
     },
@@ -775,19 +1041,28 @@
       "get": {
         "summary": "Read the TA review queue for a lab",
         "description": "Who may call it: `ta` assigned to the lab's class only. `student` or `admin` gets `role-not-allowed` (403). Non-member gets `lab-not-found` (404).",
-        "security": [{ "bearer": [] }],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "labId",
             "in": "path",
             "required": true,
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           },
           {
             "name": "pending",
             "in": "query",
             "required": false,
-            "schema": { "type": "boolean", "default": false },
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
             "description": "Optional (`true` or `false`). If `true`, keep only submissions with at least one pending review item."
           }
         ],
@@ -829,7 +1104,10 @@
                           "decidedBy": "hard_rule",
                           "reasonCode": null,
                           "evidence": [
-                            { "line": 12, "text": "ans = pow(a, b);" }
+                            {
+                              "line": 12,
+                              "text": "ans = pow(a, b);"
+                            }
                           ],
                           "reviewItem": {
                             "id": 41,
@@ -849,7 +1127,9 @@
               }
             }
           },
-          "400": { "$ref": "#/components/responses/Problem400InvalidQuery" },
+          "400": {
+            "$ref": "#/components/responses/Problem400InvalidQuery"
+          },
           "401": {
             "$ref": "#/components/responses/Problem401Unauthenticated"
           },
@@ -860,7 +1140,9 @@
             "description": "Lab not found or TA not assigned (`https://leetkob.example/problems/lab-not-found` — `Lab not found`)",
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/Problem" },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
                 "example": {
                   "type": "https://leetkob.example/problems/lab-not-found",
                   "title": "Lab not found",
@@ -870,7 +1152,9 @@
               }
             }
           },
-          "500": { "$ref": "#/components/responses/Problem500Internal" }
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
         }
       }
     },
@@ -878,13 +1162,20 @@
       "post": {
         "summary": "Decide one review item",
         "description": "Who may call it: `ta` assigned to the item's class only. `student` or `admin` gets `role-not-allowed` (403). Non-member gets `review-item-not-found` (404).",
-        "security": [{ "bearer": [] }],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "itemId",
             "in": "path",
             "required": true,
-            "schema": { "type": "integer", "minimum": 1 }
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
           }
         ],
         "requestBody": {
@@ -903,7 +1194,9 @@
                   "evidence": {
                     "type": "array",
                     "maxItems": 20,
-                    "items": { "$ref": "#/components/schemas/EvidenceLine" },
+                    "items": {
+                      "$ref": "#/components/schemas/EvidenceLine"
+                    },
                     "description": "Required and non-empty when finalVerdict is `violation`; absent or empty when `pass`."
                   },
                   "note": {
@@ -953,7 +1246,9 @@
             "description": "Review item not found or TA not assigned (`https://leetkob.example/problems/review-item-not-found` — `Review item not found`)",
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/Problem" },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
                 "example": {
                   "type": "https://leetkob.example/problems/review-item-not-found",
                   "title": "Review item not found",
@@ -967,7 +1262,9 @@
             "description": "Lab already published (`https://leetkob.example/problems/lab-published` — `The lab is already published`) or item already decided differently (`https://leetkob.example/problems/review-already-decided` — `The review item is already decided`)",
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/Problem" },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
                 "examples": {
                   "labPublished": {
                     "value": {
@@ -992,7 +1289,10 @@
                         "status": "reviewed",
                         "finalVerdict": "violation",
                         "finalEvidence": [
-                          { "line": 12, "text": "ans = pow(a, b);" }
+                          {
+                            "line": 12,
+                            "text": "ans = pow(a, b);"
+                          }
                         ],
                         "note": null,
                         "reviewedBy": "u-ta-1",
@@ -1008,7 +1308,9 @@
             "description": "Body exceeds 64 KiB (`https://leetkob.example/problems/payload-too-large` — `Request body is too large`)",
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/Problem" },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
                 "example": {
                   "type": "https://leetkob.example/problems/payload-too-large",
                   "title": "Request body is too large",
@@ -1025,7 +1327,9 @@
           "422": {
             "$ref": "#/components/responses/Problem422ValidationFailed"
           },
-          "500": { "$ref": "#/components/responses/Problem500Internal" }
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
         }
       }
     },
@@ -1033,13 +1337,19 @@
       "post": {
         "summary": "Publish marks for a lab",
         "description": "Who may call it: `ta` assigned to the lab's class only. `student` or `admin` gets `forbidden-role` (403). Non-member gets `lab-not-found` (404). Idempotent via `Idempotency-Key`.",
-        "security": [{ "bearer": [] }],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "labId",
             "in": "path",
             "required": true,
-            "schema": { "type": "string" }
+            "schema": {
+              "type": "string"
+            }
           },
           {
             "name": "Idempotency-Key",
@@ -1062,8 +1372,14 @@
                 "required": ["confirm"],
                 "additionalProperties": false,
                 "properties": {
-                  "confirm": { "type": "boolean", "enum": [true] },
-                  "note": { "type": "string", "maxLength": 500 }
+                  "confirm": {
+                    "type": "boolean",
+                    "enum": [true]
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
                 }
               },
               "example": {
@@ -1108,7 +1424,9 @@
             "description": "Missing or malformed Idempotency-Key (`https://leetkob.example/problems/invalid-idempotency-key` — `Idempotency-Key is missing or invalid`)",
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/Problem" },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
                 "example": {
                   "type": "https://leetkob.example/problems/invalid-idempotency-key",
                   "title": "Idempotency-Key is missing or invalid",
@@ -1125,7 +1443,9 @@
             "description": "Caller is not a TA (`https://leetkob.example/problems/forbidden-role` — `Only TAs may publish marks`)",
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/Problem" },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
                 "example": {
                   "type": "https://leetkob.example/problems/forbidden-role",
                   "title": "Only TAs may publish marks",
@@ -1139,7 +1459,9 @@
             "description": "Lab not found or TA not assigned (`https://leetkob.example/problems/lab-not-found` — `Lab not found`)",
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/Problem" },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
                 "example": {
                   "type": "https://leetkob.example/problems/lab-not-found",
                   "title": "Lab not found",
@@ -1153,7 +1475,9 @@
             "description": "Deadline not passed (`https://leetkob.example/problems/deadline-not-passed` — `The deadline has not passed yet`) or reviews/submissions pending (`https://leetkob.example/problems/reviews-pending` — `Reviews are still pending`)",
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/Problem" },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
                 "examples": {
                   "reviewsPending": {
                     "value": {
@@ -1187,7 +1511,9 @@
             "description": "Validation failed (`https://leetkob.example/problems/validation-failed` — `Request body is invalid`) or Idempotency-Key reused (`https://leetkob.example/problems/idempotency-key-reused` — `Idempotency-Key reused with a different body`)",
             "content": {
               "application/problem+json": {
-                "schema": { "$ref": "#/components/schemas/Problem" },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
                 "examples": {
                   "validationFailed": {
                     "value": {
@@ -1196,7 +1522,10 @@
                       "status": 422,
                       "instance": "/labs/lab-7f3c2a/publish",
                       "errors": [
-                        { "pointer": "/confirm", "message": "Must be true." }
+                        {
+                          "pointer": "/confirm",
+                          "message": "Must be true."
+                        }
                       ]
                     }
                   },
@@ -1212,7 +1541,407 @@
               }
             }
           },
-          "500": { "$ref": "#/components/responses/Problem500Internal" }
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "summary": "The account behind the token",
+        "description": "Any role. Contract: docs/contract/get-me.md.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The caller's account",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "u-st-1",
+                  "email": "student1@leetkob.example",
+                  "displayName": "Student One",
+                  "role": "student"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401Unauthenticated"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
+        }
+      }
+    },
+    "/me/classes": {
+      "get": {
+        "summary": "The caller's classes",
+        "description": "Any role; an admin gets an empty list. Contract: docs/contract/get-my-classes.md.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Classes the caller belongs to",
+            "content": {
+              "application/json": {
+                "example": {
+                  "classes": [
+                    {
+                      "id": "class-a",
+                      "name": "CS101 - Group A"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401Unauthenticated"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
+        }
+      }
+    },
+    "/submissions/{submissionId}/appeals": {
+      "post": {
+        "summary": "Appeal one deduction (student)",
+        "description": "After Publish, within 7 days, once per deduction (FAQ-13, FAQ-14). Contract: docs/contract/create-appeal.md.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "submissionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "constraintCode": "C1",
+                "reason": "My code sorts with my own merge function on line 8; line 12 is a comment I left in."
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The appeal, pending",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": 7,
+                  "submissionId": "sub-91d0e4",
+                  "labId": "lab-7f3c2a",
+                  "studentId": "u-st-2",
+                  "constraintCode": "C1",
+                  "deduction": 3,
+                  "reason": "My code sorts with my own merge function on line 8; line 12 is a comment I left in.",
+                  "status": "pending",
+                  "createdAt": "2026-12-22T08:00:00.000Z",
+                  "decision": null
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403RoleNotAllowed"
+          },
+          "404": {
+            "description": "No such submission, or the caller did not send it (`https://leetkob.example/problems/submission-not-found` — `Submission not found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/submission-not-found",
+                  "title": "Submission not found",
+                  "status": 404,
+                  "instance": "/submissions/sub-91d0e4/appeals"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Also `appeal-window-closed` (The appeal window has closed) and `appeal-exists` (This deduction was already appealed) (`https://leetkob.example/problems/lab-not-published` — `The lab is not published yet`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/lab-not-published",
+                  "title": "The lab is not published yet",
+                  "status": 409,
+                  "instance": "/submissions/sub-91d0e4/appeals"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than 16 KiB (`https://leetkob.example/problems/payload-too-large` — `Request body is too large`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/payload-too-large",
+                  "title": "Request body is too large",
+                  "status": 413,
+                  "instance": "/submissions/sub-91d0e4/appeals",
+                  "limitBytes": 16384
+                }
+              }
+            }
+          },
+          "415": {
+            "$ref": "#/components/responses/Problem415UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422ValidationFailed"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
+        }
+      }
+    },
+    "/labs/{labId}/appeals": {
+      "get": {
+        "summary": "List the appeals of a lab (TA)",
+        "description": "TA of the lab's class. Contract: docs/contract/list-lab-appeals.md.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "labId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["pending", "accepted", "rejected"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Appeals, oldest first",
+            "content": {
+              "application/json": {
+                "example": {
+                  "appeals": [
+                    {
+                      "id": 7,
+                      "submissionId": "sub-91d0e4",
+                      "labId": "lab-7f3c2a",
+                      "studentId": "u-st-2",
+                      "constraintCode": "C1",
+                      "deduction": 3,
+                      "reason": "My code sorts with my own merge function on line 8; line 12 is a comment I left in.",
+                      "status": "pending",
+                      "createdAt": "2026-12-22T08:00:00.000Z",
+                      "decision": null,
+                      "evidence": [
+                        {
+                          "line": 12,
+                          "text": "std::sort(a, a + n);"
+                        }
+                      ]
+                    }
+                  ],
+                  "pendingCount": 1
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400InvalidQuery"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403RoleNotAllowed"
+          },
+          "404": {
+            "description": "No such lab, or the TA is not assigned to its class (`https://leetkob.example/problems/lab-not-found` — `Lab not found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/lab-not-found",
+                  "title": "Lab not found",
+                  "status": 404,
+                  "instance": "/labs/lab-7f3c2a/appeals"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
+        }
+      }
+    },
+    "/appeals/{appealId}/decision": {
+      "post": {
+        "summary": "Accept or reject an appeal (TA)",
+        "description": "A reason is required for both decisions; decided once, never reopened (FAQ-13, FAQ-14). Contract: docs/contract/appeal-decision.md.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "appealId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "example": {
+                "decision": "rejected",
+                "reason": "Line 12 is code, not a comment: it calls std::sort on the whole array."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The decided appeal and the submission's mark",
+            "content": {
+              "application/json": {
+                "example": {
+                  "appeal": {
+                    "id": 7,
+                    "submissionId": "sub-91d0e4",
+                    "labId": "lab-7f3c2a",
+                    "studentId": "u-st-2",
+                    "constraintCode": "C1",
+                    "deduction": 3,
+                    "reason": "My code sorts with my own merge function on line 8; line 12 is a comment I left in.",
+                    "status": "rejected",
+                    "createdAt": "2026-12-22T08:00:00.000Z",
+                    "decision": {
+                      "reason": "Line 12 is code, not a comment: it calls std::sort on the whole array.",
+                      "decidedBy": "u-ta-1",
+                      "decidedAt": "2026-12-22T10:30:00.000Z"
+                    }
+                  },
+                  "mark": 7
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403RoleNotAllowed"
+          },
+          "404": {
+            "description": "No such appeal, or the TA is not assigned to its class (`https://leetkob.example/problems/appeal-not-found` — `Appeal not found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/appeal-not-found",
+                  "title": "Appeal not found",
+                  "status": 404,
+                  "instance": "/appeals/7/decision"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Decided with a different decision or reason (`https://leetkob.example/problems/appeal-already-decided` — `The appeal is already decided`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/appeal-already-decided",
+                  "title": "The appeal is already decided",
+                  "status": 409,
+                  "instance": "/appeals/7/decision"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body larger than 16 KiB (`https://leetkob.example/problems/payload-too-large` — `Request body is too large`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/payload-too-large",
+                  "title": "Request body is too large",
+                  "status": 413,
+                  "instance": "/appeals/7/decision",
+                  "limitBytes": 16384
+                }
+              }
+            }
+          },
+          "415": {
+            "$ref": "#/components/responses/Problem415UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422ValidationFailed"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
         }
       }
     }
