@@ -5,8 +5,8 @@ and the result of each test. A student polls it after
 [`POST /labs/{labId}/submissions`](submit.md). It never contains a constraint verdict.
 
 Status: built (task T6). The member `published` is built in task T18 and tested in
-`tests/contract/get-submission-published.test.ts`; its `removed` and `appeal` stay `false`
-and `null` until appeals are built (task T19).
+`tests/contract/get-submission-published.test.ts`; its `removed` and `appeal`
+(task T19) in `tests/contract/appeals.test.ts`.
 
 ## Who may call it
 

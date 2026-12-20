@@ -4,8 +4,7 @@ Lists the appeals of one lab for its TAs, so they can decide the pending ones
 ([`appeal-decision.md`](appeal-decision.md)). A student reads their own appeals on each
 submission ([`get-submission.md`](get-submission.md), `published.deductions[].appeal`).
 
-Status: specified here first. Nothing in this file is implemented yet. The code and the
-tests follow in later commits (task T19 in `docs/TASKS.md`).
+Status: built (task T19 in `docs/TASKS.md`), tested in `tests/contract/appeals.test.ts`.
 
 ## Who may call it
 
