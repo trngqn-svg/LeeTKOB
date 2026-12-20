@@ -35,6 +35,20 @@ export const PROBLEMS = {
     status: 409,
     title: "The review item is already decided",
   },
+  "lab-not-published": { status: 409, title: "The lab is not published yet" },
+  "appeal-window-closed": {
+    status: 409,
+    title: "The appeal window has closed",
+  },
+  "appeal-exists": {
+    status: 409,
+    title: "This deduction was already appealed",
+  },
+  "appeal-not-found": { status: 404, title: "Appeal not found" },
+  "appeal-already-decided": {
+    status: 409,
+    title: "The appeal is already decided",
+  },
   internal: { status: 500, title: "Internal server error" },
 } as const;
 

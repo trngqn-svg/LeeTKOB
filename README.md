@@ -77,6 +77,7 @@ LeeTKOB/
 │   ├── auth.ts                # Reads the Bearer token; checks class membership
 │   ├── password.ts            # scrypt hashing and checking of passwords
 │   ├── problems.ts            # Every RFC 9457 problem type, and sendProblem
+│   ├── published.ts           # The published mark, deductions and appeals of a submission
 │   ├── store.ts               # The PA#2 in-memory store; now it only carries the clock
 │   ├── worker.ts              # The judge worker loop: claim, sandbox, pipeline, finish
 │   ├── worker-config.ts       # Reads and checks the worker's environment variables
@@ -89,7 +90,7 @@ LeeTKOB/
 │   ├── db/
 │   │   ├── connection.ts      # Opens SQLite with the three pragmas
 │   │   ├── migrate.ts         # Applies the pending migrations in order
-│   │   ├── migrations/        # One .sql file per schema change (001 is the whole schema)
+│   │   ├── migrations/        # One .sql file per schema change (001 is the PA#3 schema, 002 the appeals)
 │   │   ├── cli.ts             # npm run db:migrate and npm run db:seed
 │   │   ├── seed.ts            # The test accounts and classes
 │   │   ├── queue.ts           # The queue statements: claim, heartbeat, release, finish
@@ -109,7 +110,8 @@ LeeTKOB/
 │       ├── labs.ts            # Create a lab, GET /labs/{labId}, and the labs of a class
 │       ├── submissions.ts     # Submit, GET /submissions/{submissionId}, and the submissions of a lab
 │       ├── review.ts          # The review queue and the TA's decision
-│       └── publish.ts         # POST /labs/{labId}/publish
+│       ├── publish.ts         # POST /labs/{labId}/publish
+│       └── appeals.ts         # Appeal a deduction, the appeals of a lab, and the TA's decision
 └── tests/
     ├── contract/              # One test file per contract, values copied from docs/contract/
     ├── sandbox/               # The sandbox tests; they run only with SANDBOX_TESTS=1 and Docker
