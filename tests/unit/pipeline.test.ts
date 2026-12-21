@@ -28,9 +28,25 @@ describe("readPipelineConfig", () => {
       model: "gemini-2.5-flash",
       timeoutMs: 20_000,
       delayMs: 0,
-      costCapUsd: 0.05,
+      costCapUsd: 1.5,
     });
   });
+
+  it.each([
+    [null, 1.5],
+    ["", 1.5],
+    ["0", 0],
+    ["0.05", 0.05],
+  ] as const)(
+    "uses the shared lab budget for Helium with LAB_COST_CAP_USD=%s",
+    (cap, expected) => {
+      const env = { LLM_API_KEY: "test-key", LLM_MODEL: "gemini-helium" };
+      const config = readPipelineConfig(
+        cap === null ? env : { ...env, LAB_COST_CAP_USD: cap },
+      );
+      expect(config.costCapUsd).toBe(expected);
+    },
+  );
 
   it("allows missing LLM_API_KEY and LLM_MODEL when MODEL_OFF=1", () => {
     expect(readPipelineConfig({ MODEL_OFF: "1" })).toEqual({
@@ -39,7 +55,7 @@ describe("readPipelineConfig", () => {
       model: "",
       timeoutMs: 20_000,
       delayMs: 0,
-      costCapUsd: 0.05,
+      costCapUsd: 1.5,
     });
   });
 
