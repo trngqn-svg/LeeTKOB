@@ -6,8 +6,7 @@ const DEFAULT_GEMINI_BASE_URL = "https://generativelanguage.googleapis.com";
 
 /**
  * Estimates list-price USD cost from token counts for Gemini models.
- * Note: our free-tier key has a US$0 spending cap (decisions 6); this number is
- * list-price arithmetic for cost reporting and call logs.
+ * The lab cap uses the estimate before billing credits and discounts.
  */
 export function estimateCostUsd(
   model: string,
@@ -20,7 +19,11 @@ export function estimateCostUsd(
 
   let inputPerMillion = 0.3;
   let outputPerMillion = 2.5;
-  if (model.includes("pro")) {
+  // https://ai.google.dev/gemini-api/docs/models/gemini-helium#pricing
+  if (model === "gemini-helium") {
+    inputPerMillion = 1.5;
+    outputPerMillion = 7.5;
+  } else if (model.includes("pro")) {
     inputPerMillion = 1.25;
     outputPerMillion = 10.0;
   } else if (model.includes("flash-lite") || model.includes("2.0-flash")) {

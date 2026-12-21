@@ -155,7 +155,7 @@ checks are required. Nobody pushes to `main` directly.
 - Every variable is listed, without values, in [`.env.example`](.env.example). Real values live only in `.env` (git-ignored) and in GitHub Actions secrets.
 - The model key never enters the judging sandbox, including its environment variables.
 - **Spending cap: US$0.** Provider: Google Gemini API, **free tier**. The key is created in Google AI Studio on a Google Cloud project with **no billing account linked**, so it cannot be charged. Requests above the free quota are refused (HTTP 429), not billed. If billing is ever enabled, set a budget and a quota cap first, then update this line.
-- Model: `LLM_MODEL=gemini-3.5-flash-lite`. Projected list-price cost of one lab of 80 Accepted submissions: **US\$0.0083** (1 semantic constraint) to **US\$0.0166** (2 semantic constraints); actual free-tier spend is **US\$0**.
+- CI and the production template use `LLM_MODEL=gemini-helium`. The worker reads its model from the VM environment. The lab cap uses [Helium standard pricing](https://ai.google.dev/gemini-api/docs/models/gemini-helium#pricing) of USD 1.50 per million input tokens and USD 7.50 per million output tokens before credits. At the default USD 0.05 cap, remaining semantic checks return `unsure` once the estimated spend reaches the cap.
 - On the free tier Google may use prompts to improve its products. We send only the lab statement, the constraints, and code with names and student IDs removed (brief §3).
 
 ## Constraint checker and evaluation
@@ -179,7 +179,7 @@ docker run --rm --network none -e MODEL_OFF=1 \
 Run locally with the model enabled and a call log (writes `requestId` per call):
 
 ```sh
-LLM_API_KEY=<key> LLM_MODEL=gemini-3.5-flash-lite MODEL_OFF=0 MODEL_DELAY_MS=2500 \
+LLM_API_KEY=<key> LLM_MODEL=gemini-helium MODEL_OFF=0 MODEL_DELAY_MS=2500 \
   npx tsx src/checker/cli.ts --data leetkob-eval \
   --output eval-runs/dev/predictions.jsonl \
   --call-log eval-runs/dev/call-log.jsonl
@@ -191,7 +191,7 @@ Score any prediction file with the lecturer's evaluator (never edited):
 node leetkob-eval/eval.mjs --data leetkob-eval --predictions eval-runs/dev/predictions.jsonl --json eval-runs/dev/summary.json
 ```
 
-### Model choice, eval results, and 80-submission lab cost
+### Historical Flash-Lite evaluation and cost estimates (before Helium)
 
 - **Chosen model and host (L14):** `gemini-3.5-flash-lite` on Google Gemini API (`https://generativelanguage.googleapis.com`, Google AI Studio Free Tier; `responseId` logged as `requestId`). Earlier trials of `gemini-2.5-flash`, `gemini-4-hydrogen`, and `gemini-3.6-flash` hit the free-tier 20 requests/day limit mid-run; `gemini-3.5-flash-lite` completed all 47 dev-set and 5 own-case semantic calls within quota.
 - **Held-out run (`marking.env`, not in git):** pass `--env-file marking.env` to the `leetkob-checker` container (never to the judging sandbox) to score a dataset folder on the lecturer's machine:
