@@ -309,3 +309,8 @@ describe("createGeminiModelClient retries a refused call (HTTP 429 or 5xx)", () 
     expect(calls).toBe(1);
   });
 });
+
+it("prices Gemini Helium standard input and output separately for the lab cap", () => {
+  expect(estimateCostUsd("gemini-helium", 1000, 0)).toBeCloseTo(0.0015, 8);
+  expect(estimateCostUsd("gemini-helium", 0, 1000)).toBeCloseTo(0.0075, 8);
+});
