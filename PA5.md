@@ -37,8 +37,7 @@ sandbox image first (`sudo docker build --tag leetkob-sandbox docker/sandbox`) o
 | CI          | `.github/workflows/`; the real-model `checker` job reads the repository secrets.                                                                                                         | `LLM_API_KEY`, `LLM_MODEL` (repository secrets) |
 | A laptop    | `.env`, copied from [`.env.example`](.env.example), git-ignored.                                                                                                                         | Your own key, if any (`MODEL_OFF=1` needs none) |
 
-`LAB_COST_CAP_USD` (the model spend per lab, default 0.05) is set in the VM's file and
-reaches the worker through `deploy/compose.yaml`.
+`LAB_COST_CAP_USD` sets the estimated model budget per lab for all models. The worker defaults to USD 1.50 when the variable is missing or empty. An explicit value in the VM environment file takes precedence through `deploy/compose.yaml`. A value of zero disables semantic calls. The worker checks spend before each call, so the last call can take the total over the cap.
 
 **Roll back to the previous release.** Take a backup of the database first
 (`docs/DEPLOYMENT.md`, section 7.2, step 7), then run the deploy command with the

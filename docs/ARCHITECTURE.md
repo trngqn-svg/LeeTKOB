@@ -106,7 +106,7 @@ src/
 | `MODEL_OFF`             | judge worker, checker    | planned         | `1` means no model call and no network: every semantic constraint becomes unsure.                                                               |
 | `MODEL_TIMEOUT_MS`      | judge worker, checker    | planned         | Time one model call may take. Default 20000.                                                                                                    |
 | `MODEL_DELAY_MS`        | judge worker, checker    | in .env.example | Milliseconds between two model calls, for the rate limit. Default 0.                                                                            |
-| `LAB_COST_CAP_USD`      | judge worker             | in .env.example | Model spend allowed per lab, in US dollars. Once reached, the remaining semantic constraints are `unsure` with reason `cost_cap`. Default 0.05. |
+| `LAB_COST_CAP_USD`      | judge worker             | in .env.example | Model spend allowed per lab, in US dollars. Once reached, the remaining semantic constraints are `unsure` with reason `cost_cap`. Default 1.50. |
 | `WORKER_ID`             | judge worker             | planned         | Written to `locked_by`, so a worker can tell its own jobs.                                                                                      |
 | `LEASE_SECONDS`         | judge worker             | planned         | How long a claim lasts without a heartbeat. Default 60.                                                                                         |
 | `MAX_ATTEMPTS`          | judge worker             | planned         | Claims before a submission is marked failed. Default 3.                                                                                         |

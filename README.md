@@ -157,7 +157,7 @@ checks are required. Nobody pushes to `main` directly.
 - Every variable is listed, without values, in [`.env.example`](.env.example). Real values live only in `.env` (git-ignored) and in GitHub Actions secrets.
 - The model key never enters the judging sandbox, including its environment variables.
 - **Spending cap: US$0.** Provider: Google Gemini API, **free tier**. The key is created in Google AI Studio on a Google Cloud project with **no billing account linked**, so it cannot be charged. Requests above the free quota are refused (HTTP 429), not billed. If billing is ever enabled, set a budget and a quota cap first, then update this line.
-- CI and the production template use `LLM_MODEL=gemini-helium`. The worker reads its model from the VM environment. The lab cap uses [Helium standard pricing](https://ai.google.dev/gemini-api/docs/models/gemini-helium#pricing) of USD 1.50 per million input tokens and USD 7.50 per million output tokens before credits. At the default USD 0.05 cap, remaining semantic checks return `unsure` once the estimated spend reaches the cap.
+- CI and the production template use `LLM_MODEL=gemini-helium`. The worker reads its model from the VM environment. The lab cap uses [Helium standard pricing](https://ai.google.dev/gemini-api/docs/models/gemini-helium#pricing) of USD 1.50 per million input tokens and USD 7.50 per million output tokens before credits. At the default USD 1.50 cap, remaining semantic checks return `unsure` once the estimated spend reaches the cap.
 - On the free tier Google may use prompts to improve its products. We send only the lab statement, the constraints, and code with names and student IDs removed (brief §3).
 
 ## Constraint checker and evaluation

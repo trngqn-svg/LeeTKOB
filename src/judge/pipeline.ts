@@ -70,7 +70,7 @@ export function readPipelineConfig(env: Env): PipelineConfig {
   const modelOff = rawOff === "1";
   const timeoutMs = positiveInt(env, "MODEL_TIMEOUT_MS", 20_000);
   const delayMs = nonNegativeInt(env, "MODEL_DELAY_MS", 0);
-  const costCapUsd = nonNegativeUsd(env, "LAB_COST_CAP_USD", 0.05);
+  const costCapUsd = nonNegativeUsd(env, "LAB_COST_CAP_USD", 1.5);
 
   if (modelOff) {
     return {
