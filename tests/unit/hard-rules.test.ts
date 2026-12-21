@@ -486,3 +486,150 @@ describe("checkBanList — dev set ban-list pairs (L2)", () => {
     });
   }
 });
+
+describe("checkBanList — C++ declaration scopes", () => {
+  it.each([
+    [
+      "function template",
+      "sort",
+      "template<class T> void sort(T*, int) {} void f(int* a){ sort(a, 2); }",
+    ],
+    [
+      "class template",
+      "stack",
+      "template<class T> class stack {}; stack<int> s;",
+    ],
+    [
+      "template prototype",
+      "sort",
+      "template<class T> void sort(T*, int); void f(int* a){ sort(a, 2); }",
+    ],
+    [
+      "member declared after method",
+      "stack",
+      "class A { void push(int x){ stack[0]=x; } int *stack; };",
+    ],
+    [
+      "static member",
+      "list",
+      "struct A { static int list[10]; int f(){return list[0];} };",
+    ],
+    [
+      "second member",
+      "list",
+      "struct A { int n, list[2]; int f(){return list[n];} };",
+    ],
+    ["prototype", "array", "void fill(int array[], int n);"],
+    [
+      "member prototype",
+      "array",
+      "struct A { void fill(int array[], int n); };",
+    ],
+    [
+      "if initializer",
+      "queue",
+      "int f(){if(int queue=3;queue>1)return queue;else return -queue;}",
+    ],
+    [
+      "condition declaration",
+      "queue",
+      "int f(){if(int queue=3)return queue;return 0;}",
+    ],
+    [
+      "range loop",
+      "stack",
+      "void f(){int a[]={1,2};for(int stack:a){a[0]=stack;}}",
+    ],
+    [
+      "binding",
+      "queue",
+      "int f(){int p[]={1,2}; auto [n,queue]=p; return queue;}",
+    ],
+    [
+      "reference binding",
+      "queue",
+      "int f(){int p[]={1,2}; auto& [queue,n]=p; return queue;}",
+    ],
+    [
+      "range binding",
+      "queue",
+      "void f(){int p[][2]={{1,2}};for(auto& [n,queue]:p){queue=n;}}",
+    ],
+    ["catch parameter", "array", "void f(){try{}catch(int array){++array;}}"],
+    ["catch reference", "array", "void f(){try{}catch(int& array){++array;}}"],
+    [
+      "enumerators",
+      "stack",
+      "enum Kind { stack, heap=stack+1 }; Kind k=stack;",
+    ],
+    [
+      "scoped enum",
+      "stack",
+      "enum class Kind { stack, heap=stack+1 }; Kind k=Kind::stack;",
+    ],
+  ])("allows %s", async (_, name, source) => {
+    const r = await checkBanList(
+      "using namespace std;\n" + source,
+      ban("Do not use `std::" + name + "`."),
+    );
+    expect(r).toMatchObject({
+      verdict: "pass",
+      decidedBy: "hard_rule",
+      evidence: [],
+    });
+  });
+
+  it.each([
+    "namespace local { template<class T> void sort(T*,int){} }",
+    "struct A { int sort; int f(){return sort;} };",
+    "void g(int sort);",
+    "void g(){if(int sort=1;sort){} }",
+    "void g(){int a[]={1};for(int sort:a){++sort;}}",
+    "void g(){int p[]={1,2};auto [sort,n]=p;}",
+    "void g(){try{}catch(int sort){++sort;}}",
+    "enum class Kind { sort };",
+  ])("keeps declarations local: %s", async (decl) => {
+    const call = "void f(int* a){sort(a,a+2);}";
+    const r = await checkBanList(
+      ["#include <algorithm>", "using namespace std;", decl, call].join("\n"),
+      ban("Do not use `std::sort`."),
+    );
+    expect(r.verdict).toBe("violation");
+    expect(r.evidence).toEqual([{ line: 4, text: call }]);
+  });
+
+  it.each([
+    "if(int sort=1;sort){}",
+    "for(int sort:xs){}",
+    "{auto [sort,n]=xs;}",
+    "try{}catch(int sort){}",
+    "{enum Kind { sort };}",
+  ])("restores lookup after %s", async (stmt) => {
+    const r = await checkBanList(
+      [
+        "using namespace std;",
+        "void f(){int xs[]={1,2};",
+        stmt,
+        "sort(xs,xs+2);",
+        "}",
+      ].join("\n"),
+      ban("Do not use `std::sort`."),
+    );
+    expect(r.evidence).toEqual([{ line: 4, text: "sort(xs,xs+2);" }]);
+  });
+
+  it.each([
+    "void f(){ for(int begin : begin(xs)) {} }",
+    "void f(){ auto [begin,n] = begin(xs); }",
+    "void f(int n=begin(xs), int begin=0);",
+    "void f(){ if(int n=begin(xs)){} }",
+    "struct A { int begin; void f(){std::begin(xs);} };",
+  ])("still checks expressions: %s", async (source) => {
+    const r = await checkBanList(
+      "using namespace std;\n" + source,
+      ban("Do not use `std::begin`."),
+    );
+    expect(r.verdict).toBe("violation");
+    expect(r.evidence).toEqual([{ line: 2, text: source }]);
+  });
+});
