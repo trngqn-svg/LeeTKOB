@@ -4,8 +4,7 @@ A student appeals **one deduction** of their own submission, after Publish, with
 of Publish, once per deduction (FAQ-13, FAQ-14). A TA of the class then accepts or rejects
 it with a reason ([`appeal-decision.md`](appeal-decision.md)).
 
-Status: specified here first. Nothing in this file is implemented yet. The code and the
-tests follow in later commits (task T19 in `docs/TASKS.md`).
+Status: built (task T19 in `docs/TASKS.md`), tested in `tests/contract/appeals.test.ts`.
 
 ## The rules, and where they come from
 

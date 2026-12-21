@@ -5,8 +5,7 @@ appeal removes the deduction and changes the published mark; a rejected one leav
 mark and shows the reason to the student. An appeal is decided once and is never
 reopened (FAQ-14).
 
-Status: specified here first. Nothing in this file is implemented yet. The code and the
-tests follow in later commits (task T19 in `docs/TASKS.md`).
+Status: built (task T19 in `docs/TASKS.md`), tested in `tests/contract/appeals.test.ts`.
 
 ## Who may call it
 

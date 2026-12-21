@@ -9,6 +9,7 @@ import { openDatabase } from "../../src/db/connection.ts";
 import { migrate } from "../../src/db/migrate.ts";
 
 const TABLES = [
+  "appeals",
   "class_members",
   "classes",
   "idempotency_keys",
@@ -69,7 +70,7 @@ describe("migrate", () => {
   });
 
   it("creates every table and records the version", () => {
-    expect(migrate(db)).toEqual(["001_initial"]);
+    expect(migrate(db)).toEqual(["001_initial", "002_appeals"]);
     const tables = db
       .prepare(
         "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
@@ -78,7 +79,10 @@ describe("migrate", () => {
       .map((row) => (row as { name: string }).name);
     expect(tables).toEqual(TABLES);
     const versions = db.prepare("SELECT version FROM schema_migrations").all();
-    expect(versions).toEqual([{ version: "001_initial" }]);
+    expect(versions).toEqual([
+      { version: "001_initial" },
+      { version: "002_appeals" },
+    ]);
   });
 
   it("applies nothing the second time", () => {

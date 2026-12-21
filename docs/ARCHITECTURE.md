@@ -43,7 +43,7 @@ How each FAQ entry that touches the design is used:
 | FAQ-10                        | The queue gets every violation, every unsure and 10% of the passes (rounded up, at least one). A TA can change any verdict, with a log. | Yes for the sample: ceil(10%) of the passes of the lab, drawn at random by the server once judging is over (PA#4). The change log is later.                         |
 | FAQ-11                        | A deduction comes only from the constraint, once per constraint and submission, floor at 0.                                             | Applied. No verdict or review item has a deduction column.                                                                                                          |
 | FAQ-12                        | Publish needs the deadline passed and no undecided item. No un-publish. Later changes need a reason.                                    | In part. The deadline is optional because the lecturer's walk-through creates a lab without one. We add that Publish also waits for queued and running submissions. |
-| FAQ-03, 07, 13, 14            | Late work, edits of constraints, appeals and their limits.                                                                              | Later. Not part of PA#3.                                                                                                                                            |
+| FAQ-03, 07, 13, 14            | Late work, edits of constraints, appeals and their limits.                                                                              | Appeals: built in PA#5 (section 7). The rest: later.                                                                                                                |
 
 Two points need the lecturer's answer, because the rubric is silent: whether the review queue must show every submission of a student or only the last one, and whether a lab must have a deadline. Until the answer comes, the lecturer's walk-through decides: every Accepted submission is reviewed, and the deadline is optional.
 
@@ -707,7 +707,7 @@ How to read it:
 - **Limits on submitting (decided, to be reviewed).** The check in section 6.6 protects submissions only. Whether to add a rate-limit library or a limit at the proxy for login and the other routes is to be reviewed later (decision 19). The default numbers are a guess, kept above what the lecturer's flows need.
 - **A `failed` submission (decided, 2026-11-24).** It has no verdict, so Publish refuses while one exists. A requeue endpoint is not designed: until it is, an operator puts the submission back by hand (section 4.2).
 - **Two points for the lecturer (open).** The rubric is silent on whether the review queue shows every submission of a student or only the last (FAQ-02), and on whether a lab needs a deadline (FAQ-12). See section 1.1.
-- **Not designed.** Deleting idempotency keys after 24 hours, deleting expired sessions, requeueing a `failed` submission by hand, the log of changed verdicts (FAQ-10), edits of constraints (FAQ-07) and appeals (FAQ-13, FAQ-14).
+- **Not designed.** Deleting idempotency keys after 24 hours, deleting expired sessions, requeueing a `failed` submission by hand, the log of changed verdicts (FAQ-10) and edits of constraints (FAQ-07). Appeals (FAQ-13, FAQ-14) are built in PA#5: `src/db/migrations/002_appeals.sql` and the contracts `create-appeal.md`, `list-lab-appeals.md` and `appeal-decision.md`.
 
 ## 8. Tests that prove the design
 

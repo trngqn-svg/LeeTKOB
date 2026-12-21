@@ -1,6 +1,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import Fastify from "fastify";
 import { sendProblem } from "./problems.ts";
+import { registerAppeals } from "./routes/appeals.ts";
 import { registerHealth } from "./routes/health.ts";
 import { registerLabs } from "./routes/labs.ts";
 import { registerLogin } from "./routes/login.ts";
@@ -70,6 +71,7 @@ export function buildApp(store: Store, db?: DatabaseSync) {
     registerSubmissions(app, db, store.now);
     registerReview(app, db, store.now, store.random);
     registerPublish(app, db, store.now, store.random);
+    registerAppeals(app, db, store.now);
   }
   return app;
 }
