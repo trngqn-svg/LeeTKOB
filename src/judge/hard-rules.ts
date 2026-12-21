@@ -562,46 +562,35 @@ function flattenQualified(node: ParserType.SyntaxNode): string[] {
   return [];
 }
 
-/** Extracts the declared identifier name from a declarator node. */
-function extractDeclaredName(
-  node: ParserType.SyntaxNode | null,
-): string | null {
-  if (!node) return null;
+// Follow only the declarator, never a type, initializer or parameter list.
+function declaredNames(node: ParserType.SyntaxNode | null): string[] {
+  if (!node) return [];
   switch (node.type) {
     case "identifier":
     case "type_identifier":
     case "field_identifier":
-      return node.text;
+      return [node.text];
+    case "structured_binding_declarator":
+      return node.namedChildren
+        .filter((c) => c.type === "identifier")
+        .map((c) => c.text);
+    case "reference_declarator":
+    case "parenthesized_declarator":
+      return declaredNames(
+        node.namedChildren.find((c) => c.type !== "comment") ?? null,
+      );
     case "init_declarator":
     case "pointer_declarator":
-    case "reference_declarator":
     case "array_declarator":
-    case "parenthesized_declarator":
     case "function_declarator":
-      return extractDeclaredName(node.childForFieldName("declarator"));
+      return declaredNames(node.childForFieldName("declarator"));
     default:
-      return null;
+      return [];
   }
 }
 
-/** Registers user-defined member names inside a class or struct specifier. */
-function collectClassMembers(
-  classNode: ParserType.SyntaxNode,
-  userClassMembers: Set<string>,
-): void {
-  const body = classNode.childForFieldName("body");
-  if (!body) return;
-  for (const child of body.namedChildren) {
-    if (child.type === "function_definition" || child.type === "declaration") {
-      const decl = child.childForFieldName("declarator");
-      const name = extractDeclaredName(decl);
-      if (name) userClassMembers.add(name);
-    } else if (child.type === "field_declaration") {
-      const decl = child.childForFieldName("declarator");
-      const name = extractDeclaredName(decl);
-      if (name) userClassMembers.add(name);
-    }
-  }
+function declare(node: ParserType.SyntaxNode | null, scope: Scope): void {
+  for (const name of declaredNames(node)) scope.declaredSymbols.add(name);
 }
 
 const SKIP_SUBTREE_TYPES = new Set([
@@ -675,36 +664,35 @@ function registerScopeDeclaration(
     return;
   }
 
-  if (node.type === "function_definition") {
-    const decl = node.childForFieldName("declarator");
-    const rawDecl = decl?.childForFieldName("declarator") ?? decl;
-    if (rawDecl && rawDecl.type !== "qualified_identifier") {
-      const name = extractDeclaredName(decl);
-      if (name) scope.declaredSymbols.add(name);
-    }
+  if (node.type === "template_declaration") {
+    const target = node.lastNamedChild;
+    if (target) registerScopeDeclaration(target, scope, ctx);
     return;
   }
 
-  if (node.type === "declaration") {
-    const typeNode = node.childForFieldName("type");
-    for (const child of node.namedChildren) {
-      if (child.id === typeNode?.id) continue;
-      const rawInner =
-        child.type === "function_declarator"
-          ? child.childForFieldName("declarator")
-          : child;
-      if (!rawInner || rawInner.type !== "qualified_identifier") {
-        const name = extractDeclaredName(child);
-        if (name) scope.declaredSymbols.add(name);
-      }
+  if (node.type === "function_definition") {
+    declare(node.childForFieldName("declarator"), scope);
+    return;
+  }
+
+  if (node.type === "field_declaration") {
+    // One field declaration can contain several declarators and default values.
+    // Only declarators introduce names, even when a default is an identifier.
+    const cursor = node.walk();
+    try {
+      if (!cursor.gotoFirstChild()) return;
+      do {
+        if (cursor.currentFieldName() !== "declarator") continue;
+        declare(cursor.currentNode(), scope);
+      } while (cursor.gotoNextSibling());
+    } finally {
+      cursor.delete();
     }
     return;
   }
 
   if (node.type === "class_specifier" || node.type === "struct_specifier") {
-    const nameNode = node.childForFieldName("name");
-    if (nameNode) scope.declaredSymbols.add(nameNode.text);
-    collectClassMembers(node, ctx.userClassMembers);
+    declare(node.childForFieldName("name"), scope);
     return;
   }
 
@@ -719,17 +707,27 @@ function registerScopeDeclaration(
       node.type === "alias_declaration"
         ? node.childForFieldName("name")
         : node.childForFieldName("declarator");
-    const name = extractDeclaredName(nameNode);
-    if (name) scope.declaredSymbols.add(name);
-    return;
+    declare(nameNode, scope);
   }
+}
 
-  if (
-    node.type === "parameter_declaration" ||
-    node.type === "optional_parameter_declaration"
-  ) {
-    const name = extractDeclaredName(node.childForFieldName("declarator"));
-    if (name) scope.declaredSymbols.add(name);
+// A prototype ends its parameter scope at the declarator. Definitions and
+// handlers keep that same scope for their body. Defaults see earlier names.
+function visitParameters(
+  node: ParserType.SyntaxNode,
+  scope: Scope,
+  ctx: AnalysisContext,
+): void {
+  for (const param of node.namedChildren) {
+    const decl = param.childForFieldName("declarator");
+    if (!decl) {
+      visitNode(param, scope, ctx);
+      continue;
+    }
+    for (const part of param.namedChildren) {
+      if (part.id === decl.id) declare(decl, scope);
+      visitNode(part, scope, ctx);
+    }
   }
 }
 
@@ -947,46 +945,77 @@ function visitNode(
     return;
   }
 
+  if (node.type === "parameter_list") {
+    visitParameters(node, createScope(scope), ctx);
+    return;
+  }
+
   if (
     node.type === "function_definition" ||
-    node.type === "lambda_expression"
+    node.type === "lambda_expression" ||
+    node.type === "catch_clause"
   ) {
     const inner = createScope(scope);
     const decl = node.childForFieldName("declarator");
+    let fn = decl;
+    while (fn && !fn.childForFieldName("parameters"))
+      fn = fn.childForFieldName("declarator");
     const params =
-      decl?.childForFieldName("parameters") ??
-      node.childForFieldName("declarator")?.childForFieldName("parameters");
-    if (params) {
-      for (const p of params.namedChildren) {
-        registerScopeDeclaration(p, inner, ctx);
-      }
-    }
-    // Visit return type and body, skipping declarator identifier itself so defining
-    // `void sort(...)` doesn't trigger a false positive on `sort`.
-    const skipIds = new Set<number>();
-    if (node.type === "function_definition" && decl) {
-      const fnNameNode = decl.childForFieldName("declarator") ?? decl;
-      if (
-        fnNameNode.type === "identifier" ||
-        fnNameNode.type === "field_identifier"
-      ) {
-        skipIds.add(decl.id);
-        // Still visit parameters' types/default values
-        if (params) visitNode(params, inner, ctx);
-      }
-    }
+      fn?.childForFieldName("parameters") ??
+      node.childForFieldName("parameters");
     for (const child of node.children) {
-      if (skipIds.has(child.id)) continue;
+      if (params && child.id === params.id) {
+        visitParameters(params, inner, ctx);
+      } else if (fn && params && child.id === decl?.id) {
+        visitParameters(params, inner, ctx);
+        const skip = new Set([params.id]);
+        const name = fn.childForFieldName("declarator");
+        if (name) skip.add(name.id);
+        visitChildren(fn, inner, ctx, skip);
+      } else visitNode(child, inner, ctx);
+    }
+    return;
+  }
+
+  if (
+    node.type === "if_statement" ||
+    node.type === "switch_statement" ||
+    node.type === "while_statement" ||
+    node.type === "for_statement"
+  ) {
+    visitChildren(node, createScope(scope), ctx);
+    return;
+  }
+
+  if (node.type === "for_range_loop") {
+    const inner = createScope(scope);
+    const decl = node.childForFieldName("declarator");
+    const body = node.childForFieldName("body");
+    for (const child of node.children) {
+      if (child.id === decl?.id) continue;
+      // The range expression still uses the enclosing binding.
+      if (child.id === body?.id) declare(decl, inner);
       visitNode(child, inner, ctx);
     }
     return;
   }
 
-  if (node.type === "for_statement" || node.type === "for_range_loop") {
-    const inner = createScope(scope);
-    for (const child of node.children) {
-      registerScopeDeclaration(child, inner, ctx);
-      visitNode(child, inner, ctx);
+  if (node.type === "enum_specifier") {
+    const scoped = node.children.some(
+      (c) => c.type === "class" || c.type === "struct",
+    );
+    const target = scoped ? createScope(scope) : scope;
+    const body = node.childForFieldName("body");
+    for (const child of node.namedChildren) {
+      if (child.id !== body?.id) {
+        visitNode(child, scope, ctx);
+        continue;
+      }
+      for (const item of child.namedChildren) {
+        const value = item.childForFieldName("value");
+        if (value) visitNode(value, target, ctx);
+        declare(item.childForFieldName("name"), target);
+      }
     }
     return;
   }
@@ -998,6 +1027,7 @@ function visitNode(
       for (const child of body.namedChildren) {
         registerScopeDeclaration(child, inner, ctx);
       }
+      for (const name of inner.declaredSymbols) ctx.userClassMembers.add(name);
       visitNode(body, inner, ctx);
     }
     return;
@@ -1019,15 +1049,30 @@ function visitNode(
   if (node.type === "declaration") {
     const typeNode = node.childForFieldName("type");
     if (typeNode) visitNode(typeNode, scope, ctx);
-    // Visit initializer values and parameter lists, but skip the declared variable/function identifier itself.
+    const value = node.childForFieldName("value");
     for (const child of node.namedChildren) {
       if (child.id === typeNode?.id) continue;
-      if (child.type === "init_declarator") {
-        const val = child.childForFieldName("value");
-        if (val) visitNode(val, scope, ctx);
-      } else if (child.type === "function_declarator") {
-        const params = child.childForFieldName("parameters");
-        if (params) visitNode(params, scope, ctx);
+      if (child.id === value?.id) {
+        visitNode(child, scope, ctx);
+      } else if (child.type === "init_declarator") {
+        const init = child.childForFieldName("value");
+        const decl = child.childForFieldName("declarator");
+        // In a structured binding the initializer is evaluated before the names bind.
+        const binding =
+          decl?.type === "structured_binding_declarator" ||
+          (decl?.type === "reference_declarator" &&
+            decl.namedChildren.some(
+              (c) => c.type === "structured_binding_declarator",
+            ));
+        if (!binding) declare(child, scope);
+        if (init) visitNode(init, scope, ctx);
+        if (binding) declare(child, scope);
+      } else {
+        declare(child, scope);
+        if (child.type === "function_declarator") {
+          const params = child.childForFieldName("parameters");
+          if (params) visitNode(params, scope, ctx);
+        }
       }
     }
     return;
