@@ -1,0 +1,103 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* The colour tokens of the PA#5 frontend style guide. Pages use only these. */
+@theme {
+  --color-*: initial;
+  --color-bg: #1a1a1a;
+  --color-panel: #262626;
+  --color-panel-hover: #333333;
+  --color-border: #3e3e3e;
+  --color-text: #eff1f6;
+  --color-muted: #9ca3af;
+  --color-accent: #f5a623;
+  --color-ok: #2cbb5d;
+  --color-bad: #ef4743;
+  --color-warn: #ffc01e;
+  --color-info: #3b82f6;
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color-scheme: dark;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-info);
+    outline-offset: 1px;
+  }
+}
+
+/* The lab statement, written by the TA in Markdown. */
+.prose-lab {
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.prose-lab > * + * {
+  margin-top: 12px;
+}
+.prose-lab h1,
+.prose-lab h2,
+.prose-lab h3 {
+  font-weight: 600;
+  font-size: 15px;
+}
+.prose-lab ul {
+  list-style: disc;
+  padding-left: 20px;
+}
+.prose-lab ol {
+  list-style: decimal;
+  padding-left: 20px;
+}
+.prose-lab a {
+  color: var(--color-info);
+}
+.prose-lab code,
+.inline-code {
+  background: var(--color-panel-hover);
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  padding: 1px 5px;
+}
+.prose-lab pre {
+  background: var(--color-bg);
+  border-radius: 6px;
+  overflow-x: auto;
+  padding: 12px;
+}
+.prose-lab pre code {
+  background: none;
+  padding: 0;
+}
+.prose-lab th,
+.prose-lab td {
+  border: 1px solid var(--color-border);
+  padding: 4px 8px;
+}
+
+/* Evidence lines in the code viewer. */
+.evidence-line {
+  background: color-mix(in srgb, var(--color-bad) 22%, transparent);
+}
+.evidence-margin {
+  border-left: 3px solid var(--color-bad);
+}

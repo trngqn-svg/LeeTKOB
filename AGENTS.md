@@ -11,14 +11,15 @@ review queue, then Publish. Read `docs/contract/` before touching an endpoint.
 
 ## Commands (the same ones CI runs)
 
-| Check        | Command                |
-| ------------ | ---------------------- |
-| Lint         | `npm run lint`         |
-| Format check | `npm run format:check` |
-| Type check   | `npm run typecheck`    |
-| Tests        | `npm test`             |
-| Fix format   | `npm run format`       |
-| Run server   | `npm start`            |
+| Check        | Command                      |
+| ------------ | ---------------------------- |
+| Lint         | `npm run lint`               |
+| Format check | `npm run format:check`       |
+| Type check   | `npm run typecheck`          |
+| Tests        | `npm test`                   |
+| Fix format   | `npm run format`             |
+| Run server   | `npm start`                  |
+| Web build    | `npm --prefix web run build` |
 
 ## Conventions
 

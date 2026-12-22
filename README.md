@@ -27,7 +27,7 @@ LeeTKOB/
 ├── .github/CODEOWNERS        # Who must review changes to tests/, .github/ and the eval data
 ├── .github/workflows/ci.yml   # CI: lint, format, typecheck, tests, gitleaks, sandbox, and the real-model eval gate
 ├── .claude/settings.json      # What Claude Code may run, must ask for, or never does here
-├── .dockerignore              # Lets only package*.json, tsconfig.json and src/ into the app image
+├── .dockerignore              # Lets only package*.json, tsconfig.json, src/ and web/ into the images
 ├── .env.example               # Every environment variable, without values
 ├── .gitattributes             # LF line endings for every text file; PNGs are binary
 ├── .gitignore                 # Files git never tracks (.env, data/, node_modules/)
@@ -48,19 +48,20 @@ LeeTKOB/
 │   ├── .dockerignore          # Send only the runner to the Docker build
 │   └── run.ts                 # Authenticate, submit, reconcile and report over HTTP
 ├── deploy/
-│   ├── compose.yaml           # The deployment: Caddy, the API and the worker on the VM
+│   ├── compose.yaml           # The deployment: Caddy with the web pages, the API and the worker on the VM
 │   ├── compose.observability.yaml # Optional Grafana Cloud overlay (see PA5.md)
 │   ├── config.alloy           # Receive OTLP over the Compose network and forward to Cloud
 │   ├── judge-slo.yaml         # Deadline alert imported into Grafana Cloud
 │   ├── judge-slo.test.yaml    # Promtool boundary, stale and recovery scenarios
 │   ├── slo-drill.mjs          # Exercise the actual rule with a local API, Alloy and Prometheus
 │   ├── grafana-dashboard.json # Importable operations dashboard for Prometheus, Loki and Tempo
-│   ├── Caddyfile              # HTTPS for the public name, forwarded to the API
+│   ├── Caddyfile              # HTTPS for the public name: /app/ and /docs/ as files, the rest to the API
 │   └── leetkob.env.example    # What the root-only settings file on the VM holds
 ├── docker/
 │   ├── app/Dockerfile         # The app image, for the API and the worker
 │   ├── checker/Dockerfile     # The constraint checker image (MODEL_OFF=1 / --network none)
-│   └── sandbox/Dockerfile     # The sandbox image: g++ and the non-root user 10001, nothing else
+│   ├── sandbox/Dockerfile     # The sandbox image: g++ and the non-root user 10001, nothing else
+│   └── web/Dockerfile         # The web image: builds web/ and puts it into Caddy at /app/
 ├── docs/
 │   ├── ARCHITECTURE.md        # The design: schema, queue state machine, pipeline, endpoints
 │   ├── DECISIONS.md           # Each architecture decision, why, and its trade-offs
@@ -127,12 +128,25 @@ LeeTKOB/
 │       ├── review.ts          # The review queue and the TA's decision
 │       ├── publish.ts         # POST /labs/{labId}/publish
 │       └── appeals.ts         # Appeal a deduction, the appeals of a lab, and the TA's decision
-└── tests/
-    ├── contract/              # One test file per contract, values copied from docs/contract/
-    ├── sandbox/               # The sandbox tests; they run only with SANDBOX_TESTS=1 and Docker
-    │   ├── attacks.test.ts    # Runs each attack through the real sandbox and checks the result
-    │   └── attacks/           # The nine attack submissions, one per sandbox minimum (brief section 5)
-    └── unit/                  # Unit tests, one file per module of src/
+├── tests/
+│   ├── contract/              # One test file per contract, values copied from docs/contract/
+│   ├── sandbox/               # The sandbox tests; they run only with SANDBOX_TESTS=1 and Docker
+│   │   ├── attacks.test.ts    # Runs each attack through the real sandbox and checks the result
+│   │   └── attacks/           # The nine attack submissions, one per sandbox minimum (brief section 5)
+│   └── unit/                  # Unit tests, one file per module of src/, and web-lib.test.ts for web/src/lib
+└── web/                       # The student and TA pages (React), an npm package of its own
+    ├── index.html             # The one page Vite builds from
+    ├── package.json           # Scripts and dependencies of the pages (its own package-lock.json)
+    ├── tsconfig.json          # TypeScript strict settings for the browser code
+    ├── vite.config.js         # Build under /app/, and the development proxy to the API
+    └── src/
+        ├── main.tsx           # Mounts the app: router, session, toasts
+        ├── app.tsx            # Which page each address and role gets
+        ├── theme.css          # The colour tokens of the style guide, the statement's Markdown
+        ├── components/        # What several pages share: top bar, code editor, judge result, appeals, Publish
+        │   └── ui/            # Buttons, cards, fields, tables, tabs and dialogs in the shadcn/ui style
+        ├── lib/               # No page here: API client, contract types, session, polling, evidence lines
+        └── pages/             # login.tsx, submission.tsx (result and appeals), student/ and ta/
 ```
 
 ## Checks
@@ -147,9 +161,23 @@ All four must be green to merge into `main`.
 | Type check   | `npm run typecheck`    | `tsc --noEmit`, strict               |
 | Tests        | `npm test`             | Vitest (includes contract tests)     |
 
+The web pages have a check of their own, the CI job `web`: type check and build, `npm --prefix web run build` (after `npm --prefix web ci`). The four commands above also lint and format `web/` and test `web/src/lib`.
+
 CI also scans the full git history for secrets with gitleaks.
 
 The job `sandbox` builds the sandbox image from `docker/sandbox/` and runs `npm run test:sandbox` with `SANDBOX_TESTS=1`: each of the nine attack submissions in `tests/sandbox/attacks/` goes through the real sandbox and must fail the way it should. It needs Docker, so `npm test` skips these tests. To run them yourself, build the image with `docker build --tag leetkob-sandbox:ci docker/sandbox`, then run `npm run test:sandbox` with `SANDBOX_TESTS=1` and `SANDBOX_IMAGE=leetkob-sandbox:ci` set.
+
+## Run the web pages
+
+In three terminals, from the repository root (submissions are judged only while the worker runs, and it needs Docker and the sandbox image):
+
+```sh
+SEED_PASSWORD=<any password> npm run db:seed && npm start
+MODEL_OFF=1 npm run worker
+npm --prefix web ci && npm --prefix web run dev
+```
+
+Open <http://localhost:5173/app/> and log in with an account of [`src/db/seed.ts`](src/db/seed.ts). On the deployment Caddy serves the same pages at `/app/`.
 
 ## Try the endpoint
 
