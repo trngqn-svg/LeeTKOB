@@ -92,6 +92,71 @@ for line in sys.stdin:
 
 Do not expose raw database rows or offline evaluation artifacts as application logs. They can contain prompts. See [the event fields](src/logging.ts) and [the privacy tests](tests/unit/worker.test.ts).
 
+## Grafana Cloud setup and verification (Q18)
+
+**Status** Local OTLP verification completed. Cloud connection, dashboard import and live evidence are pending. The base deploy command above leaves export disabled. Once enabled, keep both Compose files in subsequent deploys and worker scaling commands.
+
+The API and each worker keep writing Q17 JSON to stdout. They also send the same selected fields, metrics and spans over OTLP/HTTP to Alloy on the private Compose network. Alloy forwards them over HTTPS to Grafana Cloud. It has no Docker socket, published port, database volume or model key. Only Alloy receives the Cloud token.
+
+### Verify locally before using Cloud
+
+```bash
+npx vitest run tests/unit/worker.test.ts -t Q18
+```
+
+This uses SQLite in memory, a fake sandbox, a simulated model error and a loopback HTTP receiver. It checks the parent chain, queue depth before and after claim, cap, outcome, log correlation and absence of sensitive fixture values. No Cloud account or model quota is required.
+
+### Connect a stack
+
+1. Create a [Grafana Cloud stack](https://grafana.com/products/cloud/). In the Cloud portal open the stack's [OpenTelemetry connection details](https://grafana.com/docs/grafana-cloud/send-data/otlp/send-data-otlp/). Copy the HTTPS **base** endpoint ending in `/otlp` and the OTLP instance ID. Generate a stack-scoped access policy token with only `metrics:write`, `logs:write` and `traces:write`.
+2. On the VM use `sudo touch /etc/leetkob/grafana.env`, `sudo chmod 600 /etc/leetkob/grafana.env` and `sudoedit /etc/leetkob/grafana.env`. Fill the following three values there. Use the raw token for Basic auth. Keep the file outside the clone. Never paste it into chat, a screenshot or a Compose config dump.
+
+```dotenv
+GRAFANA_OTLP_ENDPOINT=<HTTPS base endpoint from the OpenTelemetry tile>
+GRAFANA_OTLP_INSTANCE_ID=<OTLP instance ID>
+GRAFANA_OTLP_TOKEN=<raw access policy token>
+```
+
+3. From the checked-out release on the VM, after the normal VM and sandbox setup, run the following. The API applies migration 003 before workers start. Existing submissions can have a null parent.
+
+```bash
+observe() {
+  sudo GIT_COMMIT="$(git rev-parse HEAD)" docker compose \
+    --env-file /etc/leetkob/leetkob.env -f deploy/compose.yaml \
+    -f deploy/compose.observability.yaml --profile worker "$@"
+}
+observe config --quiet && observe up --detach --build
+observe ps
+observe logs --since 5m alloy
+```
+
+4. In Grafana open **Dashboards → New → Import**, upload [grafana-dashboard.json](deploy/grafana-dashboard.json) and map Prometheus to the stack's metrics source, Loki to logs and Tempo to traces. Save the dashboard link for the team's read-only handover. Never give a viewer the ingest token.
+
+### Check one submission
+
+Use a test lab with a ban and a semantic constraint. Submit a solution that passes its sandbox tests. Record the `submissionId` returned with HTTP 202. Paste it into **Submission ID** on the dashboard. It filters the log and trace panels only. Allow several 15-second export intervals for rate graphs.
+
+- **Loki** should show `submission.queued`, `job.claimed`, sandbox events, checks and `job.judged`. In Explore use `{service_name=~"leetkob-api|leetkob-worker"} |= "sub-REPLACE"`.
+- **Tempo** should show one trace. In Explore use `{ span.submissionId = "sub-REPLACE" }` and open its trace ID. The API creates the parent and stores it with the submission. The worker restores it after claiming the row.
+
+```text
+POST /labs/:labId/submissions
+  queue.wait
+    worker.judge
+      sandbox.run
+      hard_rule.check
+      model.call
+      verdict.store
+```
+
+A model span carries the configured model, outcome, estimated USD and available token counts. One logical call can include HTTP retries, detailed in Q17. A failed sandbox test skips constraint checks. Model-off and cap fallbacks create no model call. A retry of a job measures age from the original submit time.
+
+- **Prometheus** should show HTTP throughput and 4xx/5xx rates, queued count and oldest age, worker and end-to-end p95, model count by outcome, latency and failure rates including timeouts, unsure share and per-lab USD spend against the configured cap. Spend sums persisted call estimates before credits. Counts reset on worker restart. Unsure share uses all constraint checks in the rate window. Quiet windows can have no percentile or share. Short queues can drain between samples. Submission IDs appear only in logs and traces.
+
+If all panels are empty, check Alloy logs for authentication or connection errors and verify the stack and time range. If only a graph is empty, inspect `leetkob_queue_depth` and `leetkob_model_seconds_count` in Explore and compare the data source and metric names. Keep a screenshot and one trace ID after live verification. The alert and its firing history belong to Q19.
+
+To disable export, run the base deploy command with only `deploy/compose.yaml` on the same commit, then `observe stop alloy`. Keep the data volume. In-flight telemetry may be lost during outages. The judge never waits for a Cloud response.
+
 ## The FAQ entries we rely on
 
 Where the brief is silent, the deployment follows the product owners' FAQ,

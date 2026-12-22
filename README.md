@@ -45,6 +45,9 @@ LeeTKOB/
 ├── tsconfig.json              # TypeScript strict settings for src/ and tests/
 ├── deploy/
 │   ├── compose.yaml           # The deployment: Caddy, the API and the worker on the VM
+│   ├── compose.observability.yaml # Optional Grafana Cloud overlay (see PA5.md)
+│   ├── config.alloy           # Receive OTLP over the Compose network and forward to Cloud
+│   ├── grafana-dashboard.json # Importable operations dashboard for Prometheus, Loki and Tempo
 │   ├── Caddyfile              # HTTPS for the public name, forwarded to the API
 │   └── leetkob.env.example    # What the root-only settings file on the VM holds
 ├── docker/

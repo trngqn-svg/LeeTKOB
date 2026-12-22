@@ -522,3 +522,13 @@ Changed: the old worker printed a synthetic student name and ID from a thrown er
 Rejected: dumping the full model call record to stdout. It includes the prompt. HTTP status alone also cannot prove that a quota was exhausted.
 By hand: Quan requested review points for the implementation. Production verification is still pending.
 Verification: seven of the first eight Q17 tests failed before implementation (test commit `35205ef`). Two further tests cover a zero cap and an API error. All ten passed locally, including the privacy checks. The full local suite passed 677 tests and skipped nine Docker sandbox tests. No live model call was made.
+
+## 2026-12-22 — PA#5 Q18 OpenTelemetry and Grafana Cloud
+
+Tool: Codex.
+Asked for: prepare Grafana Cloud configuration and a connection guide before the team creates a stack.
+Kept: a nullable W3C parent in SQLite, explicit spans, Q17 event fields, periodic metrics and an optional Alloy overlay. The dashboard and [verification steps](PA5.md#grafana-cloud-setup-and-verification-q18) are in the repository.
+Changed: the first SDK selection produced ten moderate findings in `npm audit --omit=dev`. The updated dependency set passed that check. The test receiver also checks actual queue depth and the configured USD cap.
+Rejected: mounting the Docker socket in the collector or shipping arbitrary container output. Only the two application processes emit the selected events to Alloy.
+By hand: Quan chose Grafana Cloud and confirmed there is no stack yet. Stack creation, VM rollout, dashboard inspection and recording live costs remain pending.
+Verification: the red run at `a3b38f0` lacked migration 003 and the telemetry module. The loopback OTLP test passed after implementation. Alloy v1.23.0 validated the config and forwarded all three signals to a local HTTP receiver with mock Basic auth. All 15 PromQL expressions parsed with a one-minute test interval. The full suite passed 678 tests and skipped nine Docker tests. No live model or Cloud call was used for testing.

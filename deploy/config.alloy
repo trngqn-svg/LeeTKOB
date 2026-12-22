@@ -1,0 +1,31 @@
+otelcol.receiver.otlp "leetkob" {
+  http {
+    endpoint = "0.0.0.0:4318"
+  }
+
+  output {
+    metrics = [otelcol.processor.batch.cloud.input]
+    logs    = [otelcol.processor.batch.cloud.input]
+    traces  = [otelcol.processor.batch.cloud.input]
+  }
+}
+
+otelcol.processor.batch "cloud" {
+  output {
+    metrics = [otelcol.exporter.otlphttp.cloud.input]
+    logs    = [otelcol.exporter.otlphttp.cloud.input]
+    traces  = [otelcol.exporter.otlphttp.cloud.input]
+  }
+}
+
+otelcol.auth.basic "cloud" {
+  username = sys.env("GRAFANA_OTLP_INSTANCE_ID")
+  password = sys.env("GRAFANA_OTLP_TOKEN")
+}
+
+otelcol.exporter.otlphttp "cloud" {
+  client {
+    endpoint = sys.env("GRAFANA_OTLP_ENDPOINT")
+    auth     = otelcol.auth.basic.cloud.handler
+  }
+}
