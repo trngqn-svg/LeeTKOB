@@ -1,3 +1,7 @@
+import { spawn } from "node:child_process";
+import { startWorker } from "../../src/worker.ts";
+import { createPipeline } from "../../src/judge/pipeline.ts";
+import { createGeminiModelClient } from "../../src/judge/model.ts";
 import { it, expect } from "vitest";
 import { runLoad, summarize, type Row } from "../../load/run.ts";
 import { seedAccounts, seedLoadStudents } from "../../src/db/seed.ts";
@@ -125,3 +129,84 @@ it("Q20 runs 80 distinct authenticated submitters on a fresh lab and only retrie
     db.close();
   }
 }, 60000);
+
+it("Q20 CLI delivers 80/80 over loopback HTTP and reads persisted model usage", async () => {
+  const db = openDatabase(":memory:");
+  const password = "local-only-fixture";
+  migrate(db);
+  seedAccounts(db, password);
+  seedLoadStudents(db, password);
+  const app = buildApp(createStore({ users: [], labs: [] }), db);
+  const base = await app.listen({ host: "127.0.0.1", port: 0 });
+  const judgeConstraints = createPipeline({
+    modelOff: false,
+    timeoutMs: 3000,
+    modelClient: createGeminiModelClient({
+      apiKey: "fixture",
+      model: "gemini-helium",
+      fetchFn: async () =>
+        Response.json({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  { text: JSON.stringify({ verdict: "pass", evidence: [] }) },
+                ],
+              },
+            },
+          ],
+          usageMetadata: { promptTokenCount: 50, candidatesTokenCount: 10 },
+        }),
+    }),
+  });
+  const worker = startWorker(
+    {
+      db,
+      queue: { workerId: "fixture", leaseSeconds: 60, maxAttempts: 3 },
+      now: () => new Date(),
+      runInSandbox: async () => ({ result: "accepted", tests: [] }),
+      judgeConstraints,
+      samplePass: () => false,
+    },
+    { pollMs: 20 },
+  );
+  try {
+    const child = spawn(
+      process.execPath,
+      ["--experimental-strip-types", "load/run.ts", base],
+      { windowsHide: true, timeout: 45000 },
+    );
+    let out = "";
+    let err = "";
+    child.stdout.on("data", (b) => (out += b));
+    child.stderr.on("data", (b) => (err += b));
+    child.stdin.end(password);
+    const exit = await new Promise((resolve, reject) => {
+      child.once("error", reject);
+      child.once("close", resolve);
+    });
+    expect(exit, err + out).toBe(0);
+    const report = JSON.parse(out);
+    expect(report).toMatchObject({
+      ok: true,
+      students: 80,
+      accepted: 80,
+      judged: 80,
+      duplicates: 0,
+      missing: 0,
+      modelSubmissions: 80,
+      modelCalls: 80,
+      costUsd: 0.012,
+      cappedChecks: 0,
+      http5xx: 0,
+    });
+    expect(report.sentWithinMs).toBeLessThanOrEqual(10000);
+    expect(report.arrivalSpanMs).toBeLessThanOrEqual(10000);
+    expect(report.drainMs).toBeGreaterThanOrEqual(report.p95Ms);
+    if (process.env.SHOW_LOAD_FIXTURE === "1") console.log(out);
+  } finally {
+    await worker.stop();
+    await app.close();
+    db.close();
+  }
+}, 90000);
