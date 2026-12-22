@@ -1,7 +1,12 @@
-# The app image gets only what it runs (docker/app/Dockerfile). Everything else stays
-# out, above all .env, the database in data/ and the git history.
+# The app image gets only what it runs (docker/app/Dockerfile), and the web image only
+# web/ (docker/web/Dockerfile). Everything else stays out, above all .env, the database
+# in data/ and the git history.
 *
 !package.json
 !package-lock.json
 !tsconfig.json
 !src/
+!web/
+web/node_modules
+web/dist
+web/.env*
