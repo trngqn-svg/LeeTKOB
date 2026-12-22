@@ -232,7 +232,7 @@ The container reads one password from stdin. It needs no mounts, Docker socket, 
 4. Server p50 and p95 use nearest ranks of `finishedAt - createdAt` for judged submissions, in milliseconds. `clientObserved` includes network, retry and polling delays. `drainMs` spans the first creation through the last terminal result in this lab, or null if any observed job remains unfinished. Inspect missing rows alongside drain time. The runner reserves 15 seconds of the 15-minute limit to print partial results.
 5. The TA-only usage fields report persisted logical calls, distinct submissions reaching the model, estimated USD before credits and checks skipped at the lab cap. Retries inside one model call count once. A capped check can return unsure without a model call. These estimates cannot account for usage that the provider did not report.
 
-For a local client test use `npx vitest run tests/unit/load.test.ts`. It uses fixtures and never runs submitted code or calls a real model. The measured deployment run, screenshot, bottleneck and follow-up commit belong to Q21.
+For a local client test use `npx vitest run tests/unit/load.test.ts`. It uses fixtures and never runs submitted code or calls a real model. See the [Q21 production baseline](load/RESULT.md) for the runner output, dashboard and bottleneck analysis.
 
 ## Post-mortem
 

@@ -602,3 +602,13 @@ Changed: the first draft said `main` was red "nine times out of eleven" and that
 Rejected: stating that the refusals at 14:38 and 14:42 UTC were the daily quota as a fact. The 429 bodies were never stored. The post-mortem infers it from the 52–149 ms failures, which are too fast for the retry of `6ff50e1`, and says what cannot be shown. Also rejected: making the CI step fail on a 429. It stays read-only, so the gate alone decides the result.
 By hand: Trong Quan asked for the task and reviews the pull request. The status of follow-up 7 (a CI key of its own) is for Quan to confirm.
 Verification: the new CI step was run with `bash` on a sample call log and printed `{"429":2,"none":1}`. `prettier --check` passes on the workflow and the post-mortem.
+
+## 2026-12-23 — PA#5 production burst on d4042cc
+
+Tool: Codex. The user requested deployment and the 80-student test after merge.
+
+The assistant backed up the database and configuration, deployed the merged commit, checked the version and health, waited for main CI to finish and ran the Q20 client once. The client shared the VM and used the public HTTPS endpoint. The sandbox and real model stayed enabled.
+
+Verification: the runner and SQLite agreed on 80 judged submissions and a 379,662 ms p95. Worker events showed 80 HTTP 200 model responses and zero retries. Grafana recorded the Q19 alert. The 15-minute load check passed, but only 12 jobs finished in 60 seconds. The evidence is in [load/RESULT.md](load/RESULT.md).
+
+Decision left for the team: review the proposed two-worker comparison before changing production or spending quota on a second burst.
