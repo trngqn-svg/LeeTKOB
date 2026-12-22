@@ -1,6 +1,8 @@
 // The judge worker: one claimed job through the sandbox and the pipeline into the guarded
 // finish (docs/ARCHITECTURE.md, sections 4.2 and 5). The sandbox and the pipeline are fakes:
 // the real ones are tasks Q6 and L7, and no test runs student code or calls a model.
+import { createServer } from "node:http";
+import { createTelemetry } from "../../src/telemetry.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createPipeline } from "../../src/judge/pipeline.ts";
@@ -467,6 +469,112 @@ describe("Q17 structured logs", () => {
       }),
     });
   }
+  it("Q18 sends one private-data-free trace across SQLite, logs and dashboard metrics over OTLP", async () => {
+    const packets: Record<string, string[]> = {};
+    const receiver = createServer((req, res) => {
+      let body = "";
+      req.setEncoding("utf8");
+      req.on("data", (chunk) => (body += chunk));
+      req.on("end", () => {
+        (packets[req.url!] ??= []).push(body);
+        res.setHeader("content-type", "application/json");
+        res.end("{}");
+      });
+    });
+    await new Promise<void>((resolve) =>
+      receiver.listen(0, "127.0.0.1", resolve),
+    );
+    try {
+      const address = receiver.address();
+      if (!address || typeof address === "string") throw Error("Missing port");
+      const url = "http://127.0.0.1:" + address.port;
+      const api = createTelemetry("api", url, db, 1.5)!;
+      const worker = createTelemetry("worker", url)!;
+      await app.close();
+      app = buildApp(
+        createStore({ users: [], labs: [], now: () => T0 }),
+        db,
+        writeLog,
+        api,
+      );
+      let id = "";
+      try {
+        id = await submit("int main(){} // " + privateText);
+        await api.flush();
+        const judgeConstraints = pipeline(
+          async () => new Response("private-response", { status: 400 }),
+        );
+        expect(
+          await workOnce(
+            deps({ writeLog, judgeConstraints, telemetry: worker }),
+          ),
+        ).toBe("judged");
+        await Promise.all([worker.flush(), api.flush()]);
+      } finally {
+        await Promise.all([api.shutdown(), worker.shutdown()]);
+      }
+      const spans = packets["/v1/traces"]!.flatMap(
+        (body) => JSON.parse(body).resourceSpans[0].scopeSpans[0].spans,
+      ) as {
+        name: string;
+        traceId: string;
+        spanId: string;
+        parentSpanId?: string;
+      }[];
+      const byName = (name: string) => spans.find((s) => s.name === name)!;
+      expect(new Set(spans.map((s) => s.traceId)).size).toBe(1);
+      expect(byName("queue.wait").parentSpanId).toBe(
+        byName("POST /labs/:labId/submissions").spanId,
+      );
+      expect(byName("worker.judge").parentSpanId).toBe(
+        byName("queue.wait").spanId,
+      );
+      for (const name of [
+        "sandbox.run",
+        "hard_rule.check",
+        "model.call",
+        "verdict.store",
+      ])
+        expect(byName(name).parentSpanId).toBe(byName("worker.judge").spanId);
+      expect(packets["/v1/traces"]!.join("")).toContain("gemini-helium");
+      const logs = packets["/v1/logs"]!.join("");
+      for (const field of [
+        id,
+        "submission.queued",
+        "job.judged",
+        byName("worker.judge").traceId,
+      ])
+        expect(logs).toContain(field);
+      const metrics = packets["/v1/metrics"]!.join("");
+      for (const name of [
+        "requests",
+        "queue_depth",
+        "queue_oldest_seconds",
+        "judge_seconds",
+        "model_seconds",
+        "checks",
+        "lab_spend_usd",
+        "lab_cap_usd",
+      ])
+        expect(metrics).toContain("leetkob_" + name);
+      expect(metrics).not.toContain(id);
+      expect(metrics).toContain("unsure");
+      expect(metrics).toContain("error");
+      for (const secret of [
+        student,
+        "private-source",
+        "private-response",
+        "test-provider-marker",
+        "u-st-1",
+        "Student One",
+        "int main",
+        "Read n, then",
+      ])
+        expect(JSON.stringify(packets)).not.toContain(secret);
+    } finally {
+      receiver.close();
+    }
+  });
   function checkPrivacy() {
     const output = lines.join("\n");
     for (const value of [
