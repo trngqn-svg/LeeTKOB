@@ -512,3 +512,13 @@ Kept: the existing log format and a [guide to the contracts, tests and CI runs](
 Changed: the guide distinguishes recommended practice from the PA#4 merges that bypassed a red check.
 Rejected: treating CI token estimates as production billing evidence or assigning a workflow score without the detailed rubric.
 By hand: Quan requested the guide. The team still needs to verify individual contributions and demonstrate them during the oral.
+
+## 2026-12-22 — PA#5 Q17 structured submission logs
+
+Tool: Codex.
+Asked for: follow a submission across the API, queue and worker and show how to inspect the result locally.
+Kept: use the existing server-generated submission ID for both services. The [local demo](PA5.md#find-one-submission-in-the-logs-q17) uses Fastify injection, in-memory SQLite, a fake sandbox and mocked HTTP responses.
+Changed: the old worker printed a synthetic student name and ID from a thrown error during the red run. The worker now emits selected event fields only. A final status of 200 alone also hid the initial 429 in the retry example, so the client keeps the status of each attempt.
+Rejected: dumping the full model call record to stdout. It includes the prompt. HTTP status alone also cannot prove that a quota was exhausted.
+By hand: Quan requested review points for the implementation. Production verification is still pending.
+Verification: seven of the first eight Q17 tests failed before implementation (test commit `35205ef`). Two further tests cover a zero cap and an API error. All ten passed locally, including the privacy checks. The full local suite passed 677 tests and skipped nine Docker sandbox tests. No live model call was made.

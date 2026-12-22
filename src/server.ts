@@ -1,3 +1,4 @@
+import { stdoutLog, emit } from "./logging.ts";
 import { buildApp } from "./app.ts";
 import { DEFAULT_DB_PATH, openDatabase } from "./db/connection.ts";
 import { createStore } from "./store.ts";
@@ -6,8 +7,8 @@ import { createStore } from "./store.ts";
 const db = openDatabase(process.env.DB_PATH || DEFAULT_DB_PATH);
 
 // The store only carries the clock now: every route reads the database.
-const app = buildApp(createStore({ users: [], labs: [] }), db);
+const app = buildApp(createStore({ users: [], labs: [] }), db, stdoutLog);
 const port = Number(process.env.PORT ?? 3000);
 const host = process.env.HOST ?? "127.0.0.1";
 await app.listen({ port, host });
-console.log(`LeeTKOB listening on http://${host}:${port}`);
+emit(stdoutLog, "info", { service: "api", event: "api.started", port });

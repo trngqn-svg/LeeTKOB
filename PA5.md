@@ -52,6 +52,46 @@ and columns, and older code ignores the ones it does not know, so it runs on the
 file. If a release ever changes or drops a column, the rollback is the backup restored
 with the old commit (section 7.2, step 7).
 
+## Find one submission in the logs (Q17)
+
+Run this local PowerShell demo from the repo root. It uses an in-memory database, a fake sandbox and simulated Gemini responses. No key or Docker daemon is needed.
+
+```powershell
+$env:Q17_SHOW_LOGS = "1"
+try {
+  npm test -- tests/unit/worker.test.ts -t Q17
+} finally {
+  Remove-Item Env:Q17_SHOW_LOGS
+}
+```
+
+The test prints the nine JSON events for one synthetic submission after checking privacy. Follow its `submissionId` between the API and worker. The API and worker entry points write one JSON object per line to stdout, with UTC `time`, `level`, `service` and `event`. Requests without an authorized submission use a route template without the raw URL or a submission ID.
+
+| Event                                                 | What to verify                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `submission.queued`                                   | The API returned 202. Use the ID in the response to find the submission.                                                                                                                                                                                                                     |
+| `job.claimed`, `sandbox.started`, `sandbox.completed` | The worker picked up that ID and recorded the sandbox result and duration.                                                                                                                                                                                                                   |
+| `constraint.checked`                                  | Check the constraint code, verdict, decision source and any fallback reason. A `cost_cap` fallback makes no provider request.                                                                                                                                                                |
+| `model.completed`                                     | One record per logical call. The demo's `[429, 200]` means one retry succeeded. A null slot means no HTTP response status was available for that attempt. Check `outcome` for timeouts and schema failures even with HTTP 200. Token counts and estimated USD cost cover the reported reply. |
+| `job.judged`                                          | The worker committed the result. Its duration starts at claim and excludes time waiting in the queue. A lost lease produces `job.lost` instead.                                                                                                                                              |
+| `http.completed`                                      | An authorized GET for the submission returns 200 and uses the same ID.                                                                                                                                                                                                                       |
+
+After deployment, from the VM repository root, replace `sub-REPLACE` with the ID from the POST response. This read-only example selects only matching JSON records from both services.
+
+```bash
+sudo docker compose --env-file /etc/leetkob/leetkob.env --file deploy/compose.yaml --profile worker logs --since 30m --no-log-prefix api worker |
+  python3 -c 'import json, sys
+for line in sys.stdin:
+    try:
+        row = json.loads(line)
+    except ValueError:
+        continue
+    if isinstance(row, dict) and row.get("submissionId") == sys.argv[1]:
+        print(line.rstrip())' sub-REPLACE
+```
+
+Do not expose raw database rows or offline evaluation artifacts as application logs. They can contain prompts. See [the event fields](src/logging.ts) and [the privacy tests](tests/unit/worker.test.ts).
+
 ## The FAQ entries we rely on
 
 Where the brief is silent, the deployment follows the product owners' FAQ,

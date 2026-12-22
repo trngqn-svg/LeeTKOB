@@ -74,6 +74,7 @@ LeeTKOB/
 ├── leetkob-eval/              # The lecturer's dev set and eval.mjs. Never edit it
 ├── src/
 │   ├── server.ts              # Starts the API: opens the database, listens on PORT
+│   ├── logging.ts             # Structured API and worker events correlated by submission ID
 │   ├── app.ts                 # Builds the Fastify app: error handler and routes
 │   ├── auth.ts                # Reads the Bearer token; checks class membership
 │   ├── password.ts            # scrypt hashing and checking of passwords

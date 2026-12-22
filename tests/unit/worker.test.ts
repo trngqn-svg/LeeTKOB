@@ -576,6 +576,10 @@ describe("Q17 structured logs", () => {
       route: "/submissions/:submissionId",
     });
     checkPrivacy();
+    // Show only validated synthetic events when explicitly requested locally.
+    if (process.env.Q17_SHOW_LOGS === "1") {
+      for (const row of rows) console.log(JSON.stringify(row));
+    }
   });
 
   it.each([
@@ -671,14 +675,71 @@ describe("Q17 structured logs", () => {
     checkPrivacy();
   });
 
+  it("shows cost_cap without inventing a model call", async () => {
+    const id = await submit();
+    const judgeConstraints = createPipeline({
+      modelOff: false,
+      timeoutMs: 500,
+      costCapUsd: 0,
+      modelClient: createGeminiModelClient({
+        apiKey: "test-provider-marker",
+        model: "gemini-helium",
+        fetchFn: async () => {
+          throw new Error("unexpected call");
+        },
+      }),
+    });
+    expect(await workOnce(deps({ writeLog, judgeConstraints }))).toBe("judged");
+    const rows = records().filter((r) => r.submissionId === id);
+    expect(rows.some((r) => r.event === "model.completed")).toBe(false);
+    expect(rows.find((r) => r.constraintCode === "C2")).toMatchObject({
+      event: "constraint.checked",
+      level: "warn",
+      reason: "cost_cap",
+      verdict: "unsure",
+    });
+    checkPrivacy();
+  });
+
+  it("hides raw errors on API failures", async () => {
+    const isolated = buildApp(
+      createStore({ users: [], labs: [] }),
+      db,
+      writeLog,
+    );
+    isolated.get("/synthetic-error", async () => {
+      throw new Error(privateText);
+    });
+    try {
+      const res = await isolated.inject({ url: "/synthetic-error" });
+      expect(res.statusCode).toBe(500);
+      expect(records().at(-1)).toMatchObject({
+        event: "http.completed",
+        service: "api",
+        level: "error",
+        httpStatus: 500,
+      });
+      checkPrivacy();
+    } finally {
+      await isolated.close();
+    }
+  });
+
   it("does not let a broken log sink change judging or a successful submit", async () => {
+    const broken = () => {
+      throw new Error("sink down");
+    };
+    await app.close();
+    app = buildApp(
+      createStore({ users: [], labs: [], now: () => T0 }),
+      db,
+      broken,
+    );
     const id = await submit();
     expect(
       await workOnce(
         deps({
-          writeLog: () => {
-            throw new Error("sink down");
-          },
+          writeLog: broken,
         }),
       ),
     ).toBe("judged");

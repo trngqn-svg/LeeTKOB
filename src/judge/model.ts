@@ -77,10 +77,15 @@ export function createGeminiModelClient(options: {
   return {
     provider: "google-gemini",
     model: options.model,
-    async complete(prompt: string, signal: AbortSignal): Promise<ModelReply> {
+    async complete(
+      prompt: string,
+      signal: AbortSignal,
+      httpStatuses: (number | null)[] = [],
+    ): Promise<ModelReply> {
       const url = `${baseUrl}/v1beta/models/${encodeURIComponent(options.model)}:generateContent`;
-      const send = () =>
-        fetchImpl(url, {
+      const send = async () => {
+        const index = httpStatuses.push(null) - 1;
+        const response = await fetchImpl(url, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -117,6 +122,9 @@ export function createGeminiModelClient(options: {
           signal,
         });
 
+        httpStatuses[index] = response.status;
+        return response;
+      };
       let response = await send();
       for (const delayMs of retryDelaysMs) {
         if (response.status !== 429 && response.status < 500) break;
