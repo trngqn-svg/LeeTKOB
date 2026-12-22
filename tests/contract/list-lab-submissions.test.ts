@@ -186,6 +186,8 @@ describe("200", () => {
     const constraint = db
       .prepare("SELECT id FROM lab_constraints WHERE lab_id=?")
       .get(labA)!.id;
+    if (typeof constraint !== "number")
+      throw Error("Missing fixture constraint");
     db.prepare(
       "INSERT INTO model_calls(submission_id,constraint_id,provider,model,prompt,latency_ms,cost_usd,outcome) VALUES ('sub-1-old',?,'fake','demo','private-marker',10,0.004,'ok')",
     ).run(constraint);
