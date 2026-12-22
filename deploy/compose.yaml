@@ -16,7 +16,11 @@ name: leetkob
 
 services:
   caddy:
-    image: caddy:2.10
+    # Caddy with the web pages inside, served at /app/ (docker/web/Dockerfile).
+    build:
+      context: ..
+      dockerfile: docker/web/Dockerfile
+    image: leetkob-web
     restart: unless-stopped
     ports:
       - "80:80"

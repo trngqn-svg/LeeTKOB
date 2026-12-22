@@ -212,6 +212,8 @@ Then run step 1. On 2026-11-27 this restored a six-submission backup, and `/heal
 **10. Last resort: a new VM.** Create it in a region the Gemini API serves (Korea Central works; East Asia does not), with the same size, ports 80 and 443 open, and a DNS name label. Install Docker and Compose, `git clone` the repository, create `/etc/leetkob/leetkob.env` from `deploy/leetkob.env.example` (new `DOMAIN` and `DOCKER_GID`, the same `SEED_PASSWORD` and key), build the sandbox image, and run `dc up --detach --build` as in section 7.1. To keep the database, copy a backup into the `data` volume as in step 7. Call the model from the new VM before you rely on it.
 For the demo, Caddy also serves a static Swagger UI page at `/docs/` from `docs/swagger/` (hand-written OpenAPI 3.0.3 spec matching `docs/contract/`, with no changes to the Node API).
 
+The student and TA pages are served at `/app/`. `docker/web/Dockerfile` builds `web/` and copies the result into the Caddy image (`leetkob-web`), so the deploy command of section 7.1 builds and updates them with the rest. A path under `/app/` that is not a file answers `index.html` (the page reads the address itself); a missing file under `/app/assets/` is a 404. The page's Content-Security-Policy allows scripts from our own origin only, so the editor is bundled and not loaded from a CDN.
+
 ## 8. What to verify before relying on this
 
 - Is the Azure for Students credit active for the `@student.hcmus.edu.vn` account?

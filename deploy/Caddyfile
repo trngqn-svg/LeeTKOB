@@ -12,5 +12,25 @@
 		header Content-Security-Policy "default-src 'none'; script-src 'self' https://cdnjs.cloudflare.com; style-src 'self' https://cdnjs.cloudflare.com 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'"
 	}
 
+	# The web pages (web/, built into this image by docker/web/Dockerfile). Asset names
+	# carry a hash of their content, so they are cached for good and a missing one is a
+	# 404; any other path is a page of the single-page app and gets index.html.
+	redir /app /app/
+	handle /app/assets/* {
+		root * /srv
+		file_server
+		header Cache-Control "public, max-age=31536000, immutable"
+	}
+	handle /app/* {
+		root * /srv
+		try_files {path} /app/index.html
+		file_server
+		header Cache-Control "no-cache"
+		header X-Content-Type-Options nosniff
+		header Referrer-Policy same-origin
+		# Monaco and the split panes write inline styles, never inline scripts.
+		header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+	}
+
 	reverse_proxy api:3000
 }
