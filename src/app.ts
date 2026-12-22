@@ -1,3 +1,4 @@
+import type { Telemetry } from "./telemetry.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { registerHttpLogs, type LogSink } from "./logging.ts";
 import Fastify from "fastify";
@@ -15,9 +16,15 @@ import type { Store } from "./store.ts";
 // shortcut: db is optional only because the /health test builds the app without one, and the
 // store only carries the clock; make db required and pass `now` alone in a commit that may
 // touch the tests' setup.
-export function buildApp(store: Store, db?: DatabaseSync, writeLog?: LogSink) {
+export function buildApp(
+  store: Store,
+  db?: DatabaseSync,
+  writeLog?: LogSink,
+  telemetry?: Telemetry,
+) {
   const app = Fastify({ logger: false });
-  if (writeLog) registerHttpLogs(app, writeLog);
+  telemetry?.register(app);
+  if (writeLog || telemetry) registerHttpLogs(app, writeLog, telemetry);
   // Only JSON bodies are accepted; without this, text/plain would be parsed as a string.
   app.removeContentTypeParser("text/plain");
 

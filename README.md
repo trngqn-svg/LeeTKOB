@@ -74,6 +74,7 @@ LeeTKOB/
 ├── leetkob-eval/              # The lecturer's dev set and eval.mjs. Never edit it
 ├── src/
 │   ├── server.ts              # Starts the API: opens the database, listens on PORT
+│   ├── telemetry.ts           # Optional OpenTelemetry traces, metrics and Q17 log export
 │   ├── logging.ts             # Structured API and worker events correlated by submission ID
 │   ├── app.ts                 # Builds the Fastify app: error handler and routes
 │   ├── auth.ts                # Reads the Bearer token; checks class membership
@@ -92,7 +93,7 @@ LeeTKOB/
 │   ├── db/
 │   │   ├── connection.ts      # Opens SQLite with the three pragmas
 │   │   ├── migrate.ts         # Applies the pending migrations in order
-│   │   ├── migrations/        # One .sql file per schema change (001 is the PA#3 schema, 002 the appeals)
+│   │   ├── migrations/        # One .sql file per schema change (001 is the PA#3 schema, 002 the appeals, 003 the trace context)
 │   │   ├── cli.ts             # npm run db:migrate and npm run db:seed
 │   │   ├── seed.ts            # The test accounts and classes
 │   │   ├── queue.ts           # The queue statements: claim, heartbeat, release, finish

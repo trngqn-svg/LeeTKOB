@@ -1,6 +1,7 @@
 // The judge worker (docs/ARCHITECTURE.md, sections 4 and 5): claims a queued submission,
 // runs it in the sandbox, judges the constraints of an accepted one, and finishes it in one
 // guarded transaction. The sandbox (Q6) and the pipeline (L7) are passed in.
+import { finishSpan, type Telemetry, type JobTrace } from "./telemetry.ts";
 import { emit, jobLogger, logChecks, type LogSink } from "./logging.ts";
 import type { DatabaseSync } from "node:sqlite";
 import {
@@ -27,10 +28,12 @@ export type JudgeConstraints = (input: {
   sourceCode: string;
   /** What the lab's model calls cost so far, for the cost cap. 0 when absent. */
   labSpentUsd?: number;
+  jobTrace?: JobTrace;
 }) => Promise<ConstraintResult[]>;
 
 export interface WorkerDeps {
   writeLog?: LogSink;
+  telemetry?: Telemetry;
   db: DatabaseSync;
   queue: QueueOptions;
   now: () => Date;
@@ -51,7 +54,9 @@ export async function workOnce(deps: WorkerDeps): Promise<WorkResult> {
   const job = claimNext(db, queue, now());
   if (!job) return "idle";
 
-  const log = jobLogger(deps.writeLog, job.id);
+  const trace = deps.telemetry?.claim(job, now(), deps.writeLog);
+  let stored = false;
+  const log = jobLogger(trace?.write ?? deps.writeLog, job.id);
   const started = performance.now();
   log("info", { event: "job.claimed" });
   let lost = false;
@@ -64,12 +69,15 @@ export async function workOnce(deps: WorkerDeps): Promise<WorkResult> {
     let outcome: SandboxOutcome;
     const sandboxStarted = performance.now();
     log("info", { event: "sandbox.started" });
+    const sandbox = trace?.start("sandbox.run");
     try {
       outcome = await deps.runInSandbox(job.sourceCode, lab.tests, {
         timeLimitMs: lab.timeLimitMs,
         memoryLimitMb: lab.memoryLimitMb,
       });
+      finishSpan(sandbox?.setAttribute("result", outcome.result));
     } catch {
+      finishSpan(sandbox, true);
       throw new SandboxUnavailable();
     }
     log("info", {
@@ -85,6 +93,7 @@ export async function workOnce(deps: WorkerDeps): Promise<WorkResult> {
     const results =
       outcome.result === "accepted"
         ? await deps.judgeConstraints({
+            ...(trace ? { jobTrace: trace } : {}),
             statement: lab.statement,
             constraints: lab.constraints,
             sourceCode: job.sourceCode,
@@ -92,14 +101,19 @@ export async function workOnce(deps: WorkerDeps): Promise<WorkResult> {
           })
         : [];
     logChecks(log, results);
-    const done = finishJob(db, queue, {
-      id: job.id,
-      now: now(),
-      outcome,
-      results,
-      samplePass: deps.samplePass,
-    });
-    if (!done) {
+    const store = trace?.start("verdict.store");
+    try {
+      stored = finishJob(db, queue, {
+        id: job.id,
+        now: now(),
+        outcome,
+        results,
+        samplePass: deps.samplePass,
+      });
+    } finally {
+      finishSpan(store?.setAttribute("result", outcome.result), !stored);
+    }
+    if (!stored) {
       log("warn", { event: "job.lost" });
       return "lost";
     }
@@ -122,6 +136,7 @@ export async function workOnce(deps: WorkerDeps): Promise<WorkResult> {
     return "released";
   } finally {
     clearInterval(timer);
+    trace?.end(stored, now());
   }
 }
 
@@ -164,7 +179,7 @@ export function startWorker(
       try {
         result = await workOnce(deps);
       } catch {
-        emit(deps.writeLog, "error", {
+        emit(deps.telemetry?.sink(deps.writeLog) ?? deps.writeLog, "error", {
           service: "worker",
           event: "worker.error",
         });

@@ -1,3 +1,4 @@
+import type { Telemetry } from "./telemetry.ts";
 import type { FastifyInstance } from "fastify";
 import type {
   ConstraintResult,
@@ -55,7 +56,7 @@ type JobEvent =
       completionTokens: number | null;
       costUsd: number;
     };
-type LogEntry =
+export type LogEntry =
   | ({ service: "api" } & ApiEvent)
   | ({ service: "worker" } & (
       | { event: "worker.started" | "worker.stopping" | "worker.error" }
@@ -122,7 +123,11 @@ export function logChecks(
   }
 }
 
-export function registerHttpLogs(app: FastifyInstance, sink: LogSink) {
+export function registerHttpLogs(
+  app: FastifyInstance,
+  sink?: LogSink,
+  telemetry?: Telemetry,
+) {
   app.addHook("onResponse", async (request, reply) => {
     const httpStatus = reply.statusCode;
     // The POST response carries the generated ID. On reads, only accept
@@ -143,7 +148,7 @@ export function registerHttpLogs(app: FastifyInstance, sink: LogSink) {
         ? candidate
         : undefined;
     emit(
-      sink,
+      telemetry?.response(request, httpStatus, sink) ?? sink,
       httpStatus >= 500 ? "error" : httpStatus >= 400 ? "warn" : "info",
       {
         service: "api",

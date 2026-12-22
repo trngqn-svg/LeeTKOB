@@ -10,6 +10,8 @@ export interface QueueOptions {
 }
 
 export interface ClaimedJob {
+  traceparent?: string;
+  queuedAt?: Date;
   id: string;
   labId: string;
   sourceCode: string;
@@ -44,13 +46,30 @@ export function claimNext(
                 attempts = attempts + 1, started_at = COALESCE(started_at, ?)
           WHERE id = (SELECT id FROM submissions WHERE status = 'queued'
                        ORDER BY created_at LIMIT 1)
-        RETURNING id, lab_id, source_code`,
+        RETURNING id, lab_id, source_code, traceparent, created_at`,
       )
       .get(opts.workerId, leaseEnd(opts, now), t) as
-      { id: string; lab_id: string; source_code: string } | undefined;
+      | {
+          id: string;
+          lab_id: string;
+          source_code: string;
+          traceparent: string | null;
+          created_at: string;
+        }
+      | undefined;
     db.exec("COMMIT");
     return job
-      ? { id: job.id, labId: job.lab_id, sourceCode: job.source_code }
+      ? {
+          id: job.id,
+          labId: job.lab_id,
+          sourceCode: job.source_code,
+          ...(job.traceparent
+            ? {
+                traceparent: job.traceparent,
+                queuedAt: new Date(job.created_at),
+              }
+            : {}),
+        }
       : null;
   } catch (error) {
     db.exec("ROLLBACK");
