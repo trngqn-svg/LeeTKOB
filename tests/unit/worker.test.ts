@@ -2,6 +2,7 @@
 // finish (docs/ARCHITECTURE.md, sections 4.2 and 5). The sandbox and the pipeline are fakes:
 // the real ones are tasks Q6 and L7, and no test runs student code or calls a model.
 import { createServer } from "node:http";
+import { readJudgeWindow } from "../../src/slo.ts";
 import { createTelemetry } from "../../src/telemetry.ts";
 import type { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -127,6 +128,50 @@ async function submit(sourceCode = SOURCE): Promise<string> {
   return res.json().submissionId;
 }
 
+describe("Q19 submission deadlines", () => {
+  const after = (ms: number) => new Date(T0.getTime() + ms);
+  it("includes each submission for five minutes from its deadline, even without a worker", async () => {
+    await submit();
+    expect(readJudgeWindow(db, after(59999))).toEqual({
+      eligible: 0,
+      onTime: 0,
+    });
+    expect(readJudgeWindow(db, after(60000))).toEqual({
+      eligible: 1,
+      onTime: 0,
+    });
+    expect(readJudgeWindow(db, after(359999))).toEqual({
+      eligible: 1,
+      onTime: 0,
+    });
+    expect(readJudgeWindow(db, after(360000))).toEqual({
+      eligible: 0,
+      onTime: 0,
+    });
+  });
+  it.each([
+    ["judged", 60000, 1],
+    ["judged", 60001, 0],
+    ["failed", 20000, 0],
+    ["running", null, 0],
+  ] as const)("counts %s at %s ms once", async (status, ms, good) => {
+    const id = await submit();
+    db.prepare(
+      "UPDATE submissions SET status=?,finished_at=?,judge_result=?, locked_by=?, lease_until=?,attempts=2 WHERE id=?",
+    ).run(
+      status,
+      ms === null ? null : after(ms).toISOString(),
+      status === "judged" ? "wrong_answer" : null,
+      status === "running" ? "worker-test" : null,
+      status === "running" ? after(120000).toISOString() : null,
+      id,
+    );
+    expect(readJudgeWindow(db, after(90000))).toEqual({
+      eligible: 1,
+      onTime: good,
+    });
+  });
+});
 interface Calls {
   sandbox: Parameters<RunInSandbox>[];
   pipeline: Parameters<JudgeConstraints>[];
@@ -568,6 +613,8 @@ describe("Q17 structured logs", () => {
         expect.arrayContaining([1, 0]),
       );
       expect(readings("leetkob_lab_cap_usd")).toContain(1.5);
+      expect(readings("leetkob_slo_eligible")).toContain(0);
+      expect(readings("leetkob_slo_on_time")).toContain(0);
       expect(metrics).not.toContain(id);
       expect(metrics).toContain("unsure");
       expect(metrics).toContain("error");
