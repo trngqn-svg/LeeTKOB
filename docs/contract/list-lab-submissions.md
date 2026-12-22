@@ -61,6 +61,14 @@ Cache-Control: private, no-store
 | `submissions[].createdAt`   | string         | ISO 8601 UTC.                                                                              |
 | `submissions[].finishedAt`  | string \| null | ISO 8601 UTC, or `null` while it is not `judged` or `failed`.                              |
 
+For a class TA only, each row also includes three numeric fields. Students receive none of them.
+
+- `modelCalls` counts persisted logical calls for this submission, including errors and timeouts. HTTP retries belong to one call.
+- `modelCostUsd` sums the stored USD estimates before credits for those calls.
+- `cappedChecks` counts checks skipped because the lab reached its cost cap.
+
+All three are zero when there are no matching records. No prompts, request IDs or model replies are returned.
+
 **Never in this answer:** source code, test details, a verdict or a mark. The mark is on
 the single submission after Publish ([`get-submission.md`](get-submission.md), member
 `published`).

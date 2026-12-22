@@ -209,6 +209,31 @@ node --import tsx deploy/slo-drill.mjs /absolute/path/to/prometheus /absolute/pa
 
 For a new stack, use [Grafana's rule import](https://grafana.com/docs/grafana/latest/alerting/alerting-rules/alerting-migration/) under Alert rules → More → Import alert rules. Select Prometheus YAML, upload only `deploy/judge-slo.yaml`, select the stack's Prometheus source and the LeeTKOB folder, then confirm and resume evaluation if paused. Avoid importing a duplicate on the existing stack.
 
+## Reproduce the 80-student burst (Q20)
+
+Run from the repo root using Bash on a machine with Docker. Use the shared demo password provided privately for the TA and load students. The deployed API must include Q20. Its normal `db:seed` startup creates or refreshes `load01@leetkob.example` through `load80@leetkob.example` in class A. The API, workers, Docker sandbox and observability overlay stay on. Each run creates a new lab, uses real model quota on the deployment and leaves the submissions available for inspection.
+
+```bash
+docker build -t leetkob-load:pa5 ./load
+read -rsp 'Demo password: ' LOAD_PASSWORD
+printf '\n'
+printf '%s\n' "$LOAD_PASSWORD" | docker run --rm -i leetkob-load:pa5 https://leetkob-hcmus.koreacentral.cloudapp.azure.com > run.json
+result=$?
+unset LOAD_PASSWORD
+cat run.json
+test "$result" -eq 0
+```
+
+The container reads one password from stdin. It needs no mounts, Docker socket, database access, Grafana token or model key. Keep the base URL on the trusted deployment. The runner rejects redirects. Standard error shows the new lab ID and periodic progress for capturing the [dashboard](https://epicstork454.grafana.net/d/leetkob-operations/leetkob-c2b7-judge-operations) during the run. Standard output holds the JSON report. A nonzero exit means setup or a run check failed. Inspect the report before starting another run.
+
+1. The [runner](load/run.ts) reads `/version`, logs in as the TA and 80 distinct students, then creates a fresh class A lab with three tests, one hard rule and one semantic constraint. All students submit the same self-written merge sort. Authentication happens before the burst and counts towards the overall time budget.
+2. All initial POSTs start together. `sentWithinMs` measures first-to-last dispatch, with a 10-second limit. `arrivalSpanMs` is the independent first-to-last creation span observed on the server, including successful retries. Only HTTP 429 is retried, respecting Retry-After. A lost response or 5xx never causes a second POST. `accepted` counts HTTP 202 responses. `submitStatuses` records final submission responses and `httpStatuses` includes all attempts and polling.
+3. Every two seconds the class TA lists the entire lab. The runner compares student IDs and submission IDs to the responses. `missing` counts expected students without a row, `duplicates` counts extra rows per student and `unmatched202` counts accepted IDs missing from the expected student's rows. `failed` counts terminal judge failures. Inspect `unfinished`, `statuses` and `judgeResults` separately. An HTTP 202 alone cannot pass the run.
+4. Server p50 and p95 use nearest ranks of `finishedAt - createdAt` for judged submissions, in milliseconds. `clientObserved` includes network, retry and polling delays. `drainMs` spans the first creation through the last terminal result in this lab, or null if any observed job remains unfinished. Inspect missing rows alongside drain time. The runner reserves 15 seconds of the 15-minute limit to print partial results.
+5. The TA-only usage fields report persisted logical calls, distinct submissions reaching the model, estimated USD before credits and checks skipped at the lab cap. Retries inside one model call count once. A capped check can return unsure without a model call. These estimates cannot account for usage that the provider did not report.
+
+For a local client test use `npx vitest run tests/unit/load.test.ts`. It uses fixtures and never runs submitted code or calls a real model. The measured deployment run, screenshot, bottleneck and follow-up commit belong to Q21.
+
 ## Post-mortem
 
 [2026-12-02 — The Gemini free-tier quota turned the CI eval gate red](docs/postmortem/2026-12-02-gemini-quota.md):

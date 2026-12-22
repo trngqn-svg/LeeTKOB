@@ -946,7 +946,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Submissions, newest first, without source code",
+            "description": "Submissions, newest first, without source code. Only class TAs receive modelCalls, modelCostUsd and cappedChecks per submission.",
             "content": {
               "application/json": {
                 "example": {
@@ -957,7 +957,10 @@
                       "status": "judged",
                       "judgeResult": "accepted",
                       "createdAt": "2026-12-15T09:15:00.000Z",
-                      "finishedAt": "2026-12-15T09:15:03.000Z"
+                      "finishedAt": "2026-12-15T09:15:03.000Z",
+                      "modelCalls": 1,
+                      "modelCostUsd": 0.002,
+                      "cappedChecks": 0
                     }
                   ]
                 }

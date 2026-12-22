@@ -43,6 +43,10 @@ LeeTKOB/
 ├── eslint.config.js           # ESLint 9 and typescript-eslint settings
 ├── package.json               # Scripts and dependencies (package-lock.json pins them)
 ├── tsconfig.json              # TypeScript strict settings for src/ and tests/
+├── load/
+│   ├── Dockerfile             # Standalone Node 22 client for the 80-student submission burst
+│   ├── .dockerignore          # Send only the runner to the Docker build
+│   └── run.ts                 # Authenticate, submit, reconcile and report over HTTP
 ├── deploy/
 │   ├── compose.yaml           # The deployment: Caddy with the web pages, the API and the worker on the VM
 │   ├── compose.observability.yaml # Optional Grafana Cloud overlay (see PA5.md)
@@ -105,7 +109,7 @@ LeeTKOB/
 │   │   ├── migrate.ts         # Applies the pending migrations in order
 │   │   ├── migrations/        # One .sql file per schema change (001 is the PA#3 schema, 002 the appeals, 003 the trace context)
 │   │   ├── cli.ts             # npm run db:migrate and npm run db:seed
-│   │   ├── seed.ts            # The test accounts and classes
+│   │   ├── seed.ts            # Demo classes, accounts and 80 dedicated load students
 │   │   ├── queue.ts           # The queue statements: claim, heartbeat, release, finish
 │   │   └── sample.ts          # The server's draw of ceil(10%) of a lab's passes for the TA
 │   ├── judge/

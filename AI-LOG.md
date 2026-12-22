@@ -562,6 +562,16 @@ Rejected:
 Checked: the whole flow in Chrome against the real Caddyfile, API, worker and sandbox on a laptop, with `MODEL_OFF=1`: create a lab, three submissions, an early appeal, two decisions, Publish, two appeals, one rejected and one accepted, another student and another TA refused. Not checked: the deployment on the VM (L20) and a run with the real model.
 By hand: (to fill in) review of the code, the deployment, the walkthrough on the VM and the recording (L20, L21).
 
+## 2026-12-22 - PA#5 Q20 reproducible submission burst
+
+Tool: Codex.
+Asked for: build a repeatable 80-student workload. Quan approved an isolated packaging check on the VM with a fake endpoint.
+Kept: one fresh lab per run, 80 separately authenticated student accounts, a concurrent burst, TA reconciliation and one machine-readable report. The [command and metric definitions](PA5.md#reproduce-the-80-student-burst-q20) use the deployed API only.
+Changed: a network-only client could not measure provider usage through the old submission list. The contract now specifies per-row usage only for the class TA. The initial contract test failed on those missing fields. Type checking also caught an unchecked SQLite fixture ID, fixed in a separate test commit.
+Rejected: retrying ambiguous POSTs, inferring duplicates from the number of HTTP responses or estimating total spend from the earlier single production submission.
+By hand: Quan approved checking the container in isolation. The production run and saturation analysis belong to Q21.
+Verification: 687 tests passed, nine Docker sandbox tests skipped locally. A loopback CLI test used the real API and queue with fake sandbox and model responses. It reconciled 80/80 and summed the fixture charges. An injected 429 retried once while a 503 remained a lost submission. The standalone Docker entrypoint also reached 80/80 against a separate mock API sharing only a loopback network namespace on the VM. Neither test measures production throughput.
+
 ## 2026-12-18 to 2026-12-20 — PA#5 contracts, lists, published block, appeals and /version (T16–T20)
 
 Tool: Claude Code.

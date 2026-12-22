@@ -52,6 +52,36 @@ export const SEED_USERS = [
  * duplicate and sets every account's password to the new one.
  */
 export function seedAccounts(db: DatabaseSync, password: string): void {
+  seedUsers(db, password, SEED_USERS);
+}
+
+// Separate from the small fixtures used by contract tests. The deployment
+// runs both seeds. Each account has its own salt and a stable identity.
+export function seedLoadStudents(db: DatabaseSync, password: string) {
+  const students = Array.from({ length: 80 }, (_, i) => {
+    const number = String(i + 1).padStart(2, "0");
+    return {
+      id: "u-load-" + number,
+      email: "load" + number + "@leetkob.example",
+      name: "Load " + number,
+      role: "student" as const,
+      classId: "class-a",
+    };
+  });
+  seedUsers(db, password, students);
+}
+
+function seedUsers(
+  db: DatabaseSync,
+  password: string,
+  users: readonly {
+    id: string;
+    email: string;
+    name: string;
+    role: string;
+    classId: string | null;
+  }[],
+) {
   const addClass = db.prepare(
     "INSERT INTO classes (id, name) VALUES (?, ?) ON CONFLICT (id) DO NOTHING",
   );
@@ -65,7 +95,7 @@ export function seedAccounts(db: DatabaseSync, password: string): void {
   db.exec("BEGIN IMMEDIATE");
   try {
     for (const c of SEED_CLASSES) addClass.run(c.id, c.name);
-    for (const u of SEED_USERS) {
+    for (const u of users) {
       addUser.run(u.id, u.email, u.name, u.role, hashPassword(password));
       if (u.classId) addMember.run(u.classId, u.id);
     }
