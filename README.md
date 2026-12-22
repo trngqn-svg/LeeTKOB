@@ -54,6 +54,7 @@ LeeTKOB/
 ├── docs/
 │   ├── ARCHITECTURE.md        # The design: schema, queue state machine, pipeline, endpoints
 │   ├── DECISIONS.md           # Each architecture decision, why, and its trade-offs
+│   ├── LLM-WORKFLOW.md        # How we review assistant work, with examples and links to tests and CI
 │   ├── DEPLOYMENT.md          # The Azure VM and how the app is deployed on it
 │   ├── PERMISSIONS.md         # What the assistant may do without asking
 │   ├── RECONSIDERATION.md     # The decisions reviewed again, with the planned spikes
@@ -227,4 +228,4 @@ MODEL_DELAY_MS=6000
 ## For the assistant
 
 The rules are in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` imports it for Claude Code), and the permissions in [`docs/PERMISSIONS.md`](docs/PERMISSIONS.md).
-Use of AI tools is logged in [`AI-LOG.md`](AI-LOG.md).
+See [our development workflow](docs/LLM-WORKFLOW.md) for examples of decisions and checks. We record individual uses of AI tools in [`AI-LOG.md`](AI-LOG.md).

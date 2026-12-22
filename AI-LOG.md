@@ -473,3 +473,42 @@ Added A14 from the 2026-12-06 run: Publish as `seed:ta` with two reviews pending
 Changed: removed the citation of `ta_reviews.json`, which is not in the repository, and the unbacked line about a `std::sort` submission.
 Rejected: keeping A12 as a break. A grader who replays it after judging finishes would see an item, and the rubric marks a replay that disagrees with the report down. Re-running the attack: the target deployment did not answer on 2026-12-08 at 13:30 UTC.
 By hand: the user decided to record A12 as held.
+
+> The next three entries were recorded on December 22 from the December 21 work, commit history and CI runs.
+
+## 2026-12-21 — PA#5 C++ scope regression
+
+Tool: Codex.
+Asked for: check the reported false positives against the PA#4 tag and current checker, then implement scope-aware handling for eight kinds of C++ declaration.
+Kept: separate test and implementation commits in [PR #61](https://github.com/trngqn-svg/LeeTKOB/pull/61). The test-only commit `fcc8d5c` added 36 cases to the existing 74. Of the 110 tests, 29 failed before the fix and all passed after `4d4caf1`.
+Changed: a test also exposed a missed banned call in an if-condition initializer. The checker now visits that expression and checks evidence lines after a binding leaves scope.
+Rejected: the bug report's proposal to collect declarations across the whole file. A local variable would hide an unrelated library call in another scope.
+By hand: Quan supplied the report and chose the scope-aware approach. The four private held-out errors remain unverified.
+
+## 2026-12-21 — PA#5 Helium evaluation
+
+Tool: Codex for development and analysis, Gemini Helium for the evaluation.
+Asked for: switch the CI model and production template to Helium and check the resulting run.
+Kept: [PR #62](https://github.com/trngqn-svg/LeeTKOB/pull/62) added a failing token-price test in `c6b0c7b` and corrected the estimate in `e0885d0`. The previous calculation gave USD 0.0003 for 1,000 Helium input tokens instead of USD 0.0015.
+Changed: Codex initially projected USD 0.122 for a CI run by reusing Flash-Lite token counts. In [attempt 2](https://github.com/trngqn-svg/LeeTKOB/actions/runs/50774731768/attempts/2), summing `costUsd` in the dev and own call logs gave USD 0.3096600 + USD 0.0974205 = USD 0.4070805 for 62 calls. These are list-price estimates from CI token usage. We have no production lab measurement from this run.
+Rejected: attributing the failure to exhausted quota without an HTTP status. [Attempt 1](https://github.com/trngqn-svg/LeeTKOB/actions/runs/50774731768/attempts/1) recorded 14 successes, 31 errors and 2 timeouts on the dev set. After the repository secret update, the same commit completed all 62 calls successfully. Dev recall reached 36/37 and own recall 13/13, with zero wrongful deductions on both sets. The two attempts do not isolate the cause.
+By hand: Quan chose Helium over the assistant's suggestion to try Flash first and limited the change to CI and the deployment template. The running VM was outside that change.
+
+## 2026-12-21 — PA#5 shared lab budget
+
+Tool: Codex.
+Asked for: revise the lab budget after the Helium evaluation.
+Kept: the assistant's proposed USD 1.50 default. At the CI average, 160 calls would cost about USD 1.05. This is a planning estimate for 80 submissions with two semantic constraints each. Actual token usage can vary.
+Changed: at Quan's request, use one default across models. Leave explicit overrides in place, including zero. The worker checks accumulated spend before each call, so the final call can exceed the threshold.
+Rejected: separate defaults for Helium and Flash.
+By hand: Quan chose the shared policy and reserved the production model change for a separate deployment.
+Verification: four configuration cases failed against the old default in `a912dfb`. After `ce7f5ae`, all 18 pipeline tests passed locally. The full local suite passed 667 tests and skipped nine Docker tests. These commits were local when recorded.
+
+## 2026-12-22 — PA#6 workflow evidence guide
+
+Tool: Codex.
+Asked for: document how the team works with coding assistants and link the decisions to evidence for the oral.
+Kept: the existing log format and a [guide to the contracts, tests and CI runs](docs/LLM-WORKFLOW.md).
+Changed: the guide distinguishes recommended practice from the PA#4 merges that bypassed a red check.
+Rejected: treating CI token estimates as production billing evidence or assigning a workflow score without the detailed rubric.
+By hand: Quan requested the guide. The team still needs to verify individual contributions and demonstrate them during the oral.
