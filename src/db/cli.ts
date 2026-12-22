@@ -1,8 +1,8 @@
 // npm run db:migrate: applies the pending migrations to the file at DB_PATH.
-// npm run db:seed:    migrates, then creates the test accounts of PA3.md with SEED_PASSWORD.
+// npm run db:seed:    migrates, then creates the demo and load-test accounts with SEED_PASSWORD.
 import { DEFAULT_DB_PATH, openDatabase } from "./connection.ts";
 import { migrate } from "./migrate.ts";
-import { SEED_USERS, seedAccounts } from "./seed.ts";
+import { seedLoadStudents, seedAccounts } from "./seed.ts";
 
 // Only for a developer's own machine. The deployment sets SEED_PASSWORD.
 const DEV_PASSWORD = "leetkob-dev-only";
@@ -31,7 +31,8 @@ try {
       );
     }
     seedAccounts(db, password || DEV_PASSWORD);
-    console.log(`${path}: seeded ${SEED_USERS.map((u) => u.email).join(", ")}`);
+    seedLoadStudents(db, password || DEV_PASSWORD);
+    console.log(`${path}: seeded demo accounts and 80 load students`);
   }
 } finally {
   db.close();
