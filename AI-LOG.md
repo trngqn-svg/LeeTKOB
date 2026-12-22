@@ -580,7 +580,6 @@ Changed:
 - T19: `tests/unit/db.test.ts` lists the migrations by name, so it now names `002_appeals`, in the red test commit.
 - T20: while wiring `/version`, we found that the pipeline read `LAB_COST_CAP_USD` but `deploy/compose.yaml` never passed it, so the VM always ran with the 0.05 default. Compose now passes it (`af7db11`). The deploy commands in `docs/DEPLOYMENT.md` did not pass `GIT_COMMIT`, so `/version` would have said `unknown` on the VM (`9f134ba`).
 
-Rejected: (to fill in by Trong Quan: a suggestion of the assistant that was turned down, and why.)
 By hand: Trong Quan merged #57 to #60. Two open questions of T16 were left for the team: whether the TA's review note is ever shown to the student (FAQ-08 says "reason"), and which of several submissions counts for the mark.
 Verification: lint, format, typecheck and tests passed on each branch. `tests/unit/seed.test.ts` timed out at 5 s in the full local run (scrypt under parallel load). It passes alone and failed the same way on `main` before these branches. The T20 image built with `--build-arg GIT_COMMIT=$(git rev-parse HEAD)` answered `9f134ba…` on `/version`, and `unknown` without the argument. Not checked: `docker compose up` with Caddy on the VM. The new tests write Publish straight into the database instead of calling `POST /labs/{labId}/publish`.
 
