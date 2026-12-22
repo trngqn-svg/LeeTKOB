@@ -182,6 +182,36 @@ describe("200", () => {
     ]);
   });
 
+  it("reports stored usage only to a class TA and keeps prompts private", async () => {
+    const constraint = db
+      .prepare("SELECT id FROM lab_constraints WHERE lab_id=?")
+      .get(labA)!.id;
+    if (typeof constraint !== "number")
+      throw Error("Missing fixture constraint");
+    db.prepare(
+      "INSERT INTO model_calls(submission_id,constraint_id,provider,model,prompt,latency_ms,cost_usd,outcome) VALUES ('sub-1-old',?,'fake','demo','private-marker',10,0.004,'ok')",
+    ).run(constraint);
+    db.prepare(
+      "INSERT INTO verdicts(submission_id,constraint_id,verdict,decided_by,reason_code) VALUES ('sub-1-old',?,'unsure','fallback','cost_cap')",
+    ).run(constraint);
+    const ta = await list(labA, tokens.ta1 ?? "");
+    expect(ta.body).not.toContain("private-marker");
+    const rows = expect200(ta).submissions;
+    expect(rows[2]).toMatchObject({
+      modelCalls: 1,
+      modelCostUsd: 0.004,
+      cappedChecks: 1,
+    });
+    expect(rows[0]).toMatchObject({
+      modelCalls: 0,
+      modelCostUsd: 0,
+      cappedChecks: 0,
+    });
+    const student = await list(labA, tokens.student ?? "");
+    expect(student.body).not.toMatch(
+      /modelCalls|modelCostUsd|cappedChecks|private-marker/,
+    );
+  });
   it("answers an empty list when there is no submission", async () => {
     expect(expect200(await list(labB, tokens.ta2 ?? ""))).toEqual({
       submissions: [],

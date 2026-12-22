@@ -270,14 +270,19 @@ export function registerSubmissions(
   );
 
   const findLabClass = db.prepare("SELECT class_id FROM labs WHERE id = ?");
-  // A student's own rows, or every row for a TA (student_id = NULL matches all).
-  const listSubmissions = db.prepare(`
+  // Keep the usage columns out of the student projection entirely.
+  const listFields = `
     SELECT id, student_id AS studentId, status,
            CASE WHEN status = 'judged' THEN judge_result END AS judgeResult,
            created_at AS createdAt, finished_at AS finishedAt
-      FROM submissions
-     WHERE lab_id = ? AND (? IS NULL OR student_id = ?)
-     ORDER BY created_at DESC, rowid DESC`);
+    `;
+  const listStudent = db.prepare(`${listFields} FROM submissions
+  WHERE lab_id=? AND student_id=? ORDER BY created_at DESC,rowid DESC`);
+  const listTA = db.prepare(`${listFields},
+  (SELECT COUNT(*) FROM model_calls WHERE submission_id=s.id) AS modelCalls,
+  (SELECT COALESCE(SUM(cost_usd),0) FROM model_calls WHERE submission_id=s.id) AS modelCostUsd,
+  (SELECT COUNT(*) FROM verdicts WHERE submission_id=s.id AND reason_code='cost_cap') AS cappedChecks
+  FROM submissions s WHERE s.lab_id=? ORDER BY created_at DESC,rowid DESC`);
 
   app.get<{ Params: { labId: string } }>(
     "/labs/:labId/submissions",
@@ -313,10 +318,13 @@ export function registerSubmissions(
           "No lab with this id is in your classes.",
         );
       }
-      const only = user.role === "student" ? user.id : null;
+      const submissions =
+        user.role === "ta"
+          ? listTA.all(labId)
+          : listStudent.all(labId, user.id);
       return reply
         .header("cache-control", "private, no-store")
-        .send({ submissions: listSubmissions.all(labId, only, only) });
+        .send({ submissions });
     },
   );
 }
