@@ -557,6 +557,17 @@ describe("Q17 structured logs", () => {
         "lab_cap_usd",
       ])
         expect(metrics).toContain("leetkob_" + name);
+      const gauges = packets["/v1/metrics"]!.flatMap(
+        (body) => JSON.parse(body).resourceMetrics[0].scopeMetrics[0].metrics,
+      ) as { name: string; gauge?: { dataPoints: { asDouble: number }[] } }[];
+      const readings = (name: string) =>
+        gauges
+          .filter((m) => m.name === name)
+          .flatMap((m) => m.gauge!.dataPoints.map((p) => p.asDouble));
+      expect(readings("leetkob_queue_depth")).toEqual(
+        expect.arrayContaining([1, 0]),
+      );
+      expect(readings("leetkob_lab_cap_usd")).toContain(1.5);
       expect(metrics).not.toContain(id);
       expect(metrics).toContain("unsure");
       expect(metrics).toContain("error");
