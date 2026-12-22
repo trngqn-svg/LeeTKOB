@@ -45,6 +45,12 @@ LeeTKOB/
 ├── tsconfig.json              # TypeScript strict settings for src/ and tests/
 ├── deploy/
 │   ├── compose.yaml           # The deployment: Caddy with the web pages, the API and the worker on the VM
+│   ├── compose.observability.yaml # Optional Grafana Cloud overlay (see PA5.md)
+│   ├── config.alloy           # Receive OTLP over the Compose network and forward to Cloud
+│   ├── judge-slo.yaml         # Deadline alert imported into Grafana Cloud
+│   ├── judge-slo.test.yaml    # Promtool boundary, stale and recovery scenarios
+│   ├── slo-drill.mjs          # Exercise the actual rule with a local API, Alloy and Prometheus
+│   ├── grafana-dashboard.json # Importable operations dashboard for Prometheus, Loki and Tempo
 │   ├── Caddyfile              # HTTPS for the public name: /app/ and /docs/ as files, the rest to the API
 │   └── leetkob.env.example    # What the root-only settings file on the VM holds
 ├── docker/
@@ -55,6 +61,8 @@ LeeTKOB/
 ├── docs/
 │   ├── ARCHITECTURE.md        # The design: schema, queue state machine, pipeline, endpoints
 │   ├── DECISIONS.md           # Each architecture decision, why, and its trade-offs
+│   ├── LLM-WORKFLOW.md        # How we review assistant work, with examples and links to tests and CI
+│   ├── q19-local-drill.jsonl  # Local drill with matching API logs and Prometheus alert history
 │   ├── DEPLOYMENT.md          # The Azure VM and how the app is deployed on it
 │   ├── PERMISSIONS.md         # What the assistant may do without asking
 │   ├── RECONSIDERATION.md     # The decisions reviewed again, with the planned spikes
@@ -74,6 +82,9 @@ LeeTKOB/
 ├── leetkob-eval/              # The lecturer's dev set and eval.mjs. Never edit it
 ├── src/
 │   ├── server.ts              # Starts the API: opens the database, listens on PORT
+│   ├── slo.ts                 # Deadline window for judge latency, including unfinished work
+│   ├── telemetry.ts           # Optional OpenTelemetry traces, metrics and Q17 log export
+│   ├── logging.ts             # Structured API and worker events correlated by submission ID
 │   ├── app.ts                 # Builds the Fastify app: error handler and routes
 │   ├── auth.ts                # Reads the Bearer token; checks class membership
 │   ├── password.ts            # scrypt hashing and checking of passwords
@@ -91,7 +102,7 @@ LeeTKOB/
 │   ├── db/
 │   │   ├── connection.ts      # Opens SQLite with the three pragmas
 │   │   ├── migrate.ts         # Applies the pending migrations in order
-│   │   ├── migrations/        # One .sql file per schema change (001 is the PA#3 schema, 002 the appeals)
+│   │   ├── migrations/        # One .sql file per schema change (001 is the PA#3 schema, 002 the appeals, 003 the trace context)
 │   │   ├── cli.ts             # npm run db:migrate and npm run db:seed
 │   │   ├── seed.ts            # The test accounts and classes
 │   │   ├── queue.ts           # The queue statements: claim, heartbeat, release, finish
@@ -185,7 +196,7 @@ checks are required. Nobody pushes to `main` directly.
 - Every variable is listed, without values, in [`.env.example`](.env.example). Real values live only in `.env` (git-ignored) and in GitHub Actions secrets.
 - The model key never enters the judging sandbox, including its environment variables.
 - **Spending cap: US$0.** Provider: Google Gemini API, **free tier**. The key is created in Google AI Studio on a Google Cloud project with **no billing account linked**, so it cannot be charged. Requests above the free quota are refused (HTTP 429), not billed. If billing is ever enabled, set a budget and a quota cap first, then update this line.
-- CI and the production template use `LLM_MODEL=gemini-helium`. The worker reads its model from the VM environment. The lab cap uses [Helium standard pricing](https://ai.google.dev/gemini-api/docs/models/gemini-helium#pricing) of USD 1.50 per million input tokens and USD 7.50 per million output tokens before credits. At the default USD 0.05 cap, remaining semantic checks return `unsure` once the estimated spend reaches the cap.
+- CI and the production template use `LLM_MODEL=gemini-helium`. The worker reads its model from the VM environment. The lab cap uses [Helium standard pricing](https://ai.google.dev/gemini-api/docs/models/gemini-helium#pricing) of USD 1.50 per million input tokens and USD 7.50 per million output tokens before credits. At the default USD 1.50 cap, remaining semantic checks return `unsure` once the estimated spend reaches the cap.
 - On the free tier Google may use prompts to improve its products. We send only the lab statement, the constraints, and code with names and student IDs removed (brief §3).
 
 ## Constraint checker and evaluation
@@ -255,4 +266,4 @@ MODEL_DELAY_MS=6000
 ## For the assistant
 
 The rules are in [`AGENTS.md`](AGENTS.md) (`CLAUDE.md` imports it for Claude Code), and the permissions in [`docs/PERMISSIONS.md`](docs/PERMISSIONS.md).
-Use of AI tools is logged in [`AI-LOG.md`](AI-LOG.md).
+See [our development workflow](docs/LLM-WORKFLOW.md) for examples of decisions and checks. We record individual uses of AI tools in [`AI-LOG.md`](AI-LOG.md).

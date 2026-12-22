@@ -1,6 +1,8 @@
 // The judge worker (docs/ARCHITECTURE.md, sections 4 and 5): claims a queued submission,
 // runs it in the sandbox, judges the constraints of an accepted one, and finishes it in one
 // guarded transaction. The sandbox (Q6) and the pipeline (L7) are passed in.
+import { finishSpan, type Telemetry, type JobTrace } from "./telemetry.ts";
+import { emit, jobLogger, logChecks, type LogSink } from "./logging.ts";
 import type { DatabaseSync } from "node:sqlite";
 import {
   claimNext,
@@ -26,9 +28,12 @@ export type JudgeConstraints = (input: {
   sourceCode: string;
   /** What the lab's model calls cost so far, for the cost cap. 0 when absent. */
   labSpentUsd?: number;
+  jobTrace?: JobTrace;
 }) => Promise<ConstraintResult[]>;
 
 export interface WorkerDeps {
+  writeLog?: LogSink;
+  telemetry?: Telemetry;
   db: DatabaseSync;
   queue: QueueOptions;
   now: () => Date;
@@ -49,6 +54,11 @@ export async function workOnce(deps: WorkerDeps): Promise<WorkResult> {
   const job = claimNext(db, queue, now());
   if (!job) return "idle";
 
+  const trace = deps.telemetry?.claim(job, now(), deps.writeLog);
+  let stored = false;
+  const log = jobLogger(trace?.write ?? deps.writeLog, job.id);
+  const started = performance.now();
+  log("info", { event: "job.claimed" });
   let lost = false;
   const beat = () => {
     if (!heartbeat(db, queue, job.id, now())) lost = true;
@@ -57,52 +67,76 @@ export async function workOnce(deps: WorkerDeps): Promise<WorkResult> {
   try {
     const lab = loadLab(db, job.labId);
     let outcome: SandboxOutcome;
+    const sandboxStarted = performance.now();
+    log("info", { event: "sandbox.started" });
+    const sandbox = trace?.start("sandbox.run");
     try {
       outcome = await deps.runInSandbox(job.sourceCode, lab.tests, {
         timeLimitMs: lab.timeLimitMs,
         memoryLimitMb: lab.memoryLimitMb,
       });
-    } catch (error) {
-      throw new SandboxUnavailable("The sandbox is unavailable.", {
-        cause: error,
-      });
+      finishSpan(sandbox?.setAttribute("result", outcome.result));
+    } catch {
+      finishSpan(sandbox, true);
+      throw new SandboxUnavailable();
     }
+    log("info", {
+      event: "sandbox.completed",
+      judgeResult: outcome.result,
+      durationMs: Math.round(performance.now() - sandboxStarted),
+    });
     beat();
-    // Another worker owns the job now: do not spend a model call on it.
-    if (lost) return "lost";
+    if (lost) {
+      log("warn", { event: "job.lost" });
+      return "lost";
+    }
     const results =
       outcome.result === "accepted"
         ? await deps.judgeConstraints({
+            ...(trace ? { jobTrace: trace } : {}),
             statement: lab.statement,
             constraints: lab.constraints,
             sourceCode: job.sourceCode,
             labSpentUsd: labSpentUsd(db, job.labId),
           })
         : [];
-    const done = finishJob(db, queue, {
-      id: job.id,
-      now: now(),
-      outcome,
-      results,
-      samplePass: deps.samplePass,
+    logChecks(log, results);
+    const store = trace?.start("verdict.store");
+    try {
+      stored = finishJob(db, queue, {
+        id: job.id,
+        now: now(),
+        outcome,
+        results,
+        samplePass: deps.samplePass,
+      });
+    } finally {
+      finishSpan(store?.setAttribute("result", outcome.result), !stored);
+    }
+    if (!stored) {
+      log("warn", { event: "job.lost" });
+      return "lost";
+    }
+    log("info", {
+      event: "job.judged",
+      judgeResult: outcome.result,
+      durationMs: Math.round(performance.now() - started),
     });
-    return done ? "judged" : "lost";
+    return "judged";
   } catch (error) {
     if (error instanceof SandboxUnavailable) {
       // Docker down or the image missing: give the job back without counting the attempt.
-      console.error(
-        `worker ${queue.workerId}: job ${job.id} put back, sandbox unavailable:`,
-        error.cause,
-      );
-      putBack(db, queue, job.id);
+      const returned = putBack(db, queue, job.id);
+      log("error", { event: returned ? "sandbox.unavailable" : "job.lost" });
       return "unavailable";
     }
-    // Not the student's fault (a bug in the pipeline): give the job back now, counted.
-    console.error(`worker ${queue.workerId}: job ${job.id} released:`, error);
-    release(db, queue, job.id, now());
+    // Never write the exception text: it may contain student or provider data.
+    const released = release(db, queue, job.id, now());
+    log("error", { event: released ? "job.released" : "job.lost" });
     return "released";
   } finally {
     clearInterval(timer);
+    trace?.end(stored, now());
   }
 }
 
@@ -144,9 +178,11 @@ export function startWorker(
       let result: WorkResult | "error" = "idle";
       try {
         result = await workOnce(deps);
-      } catch (error) {
-        // The database itself failed; wait and try again rather than die.
-        console.error(`worker ${deps.queue.workerId}:`, error);
+      } catch {
+        emit(deps.telemetry?.sink(deps.writeLog) ?? deps.writeLog, "error", {
+          service: "worker",
+          event: "worker.error",
+        });
         result = "error";
       }
       if (!running) break;

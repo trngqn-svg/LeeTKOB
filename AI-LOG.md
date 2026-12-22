@@ -474,6 +474,75 @@ Changed: removed the citation of `ta_reviews.json`, which is not in the reposito
 Rejected: keeping A12 as a break. A grader who replays it after judging finishes would see an item, and the rubric marks a replay that disagrees with the report down. Re-running the attack: the target deployment did not answer on 2026-12-08 at 13:30 UTC.
 By hand: the user decided to record A12 as held.
 
+> The next three entries were recorded on December 22 from the December 21 work, commit history and CI runs.
+
+## 2026-12-21 — PA#5 C++ scope regression
+
+Tool: Codex.
+Asked for: check the reported false positives against the PA#4 tag and current checker, then implement scope-aware handling for eight kinds of C++ declaration.
+Kept: separate test and implementation commits in [PR #61](https://github.com/trngqn-svg/LeeTKOB/pull/61). The test-only commit `fcc8d5c` added 36 cases to the existing 74. Of the 110 tests, 29 failed before the fix and all passed after `4d4caf1`.
+Changed: a test also exposed a missed banned call in an if-condition initializer. The checker now visits that expression and checks evidence lines after a binding leaves scope.
+Rejected: the bug report's proposal to collect declarations across the whole file. A local variable would hide an unrelated library call in another scope.
+By hand: Quan supplied the report and chose the scope-aware approach. The four private held-out errors remain unverified.
+
+## 2026-12-21 — PA#5 Helium evaluation
+
+Tool: Codex for development and analysis, Gemini Helium for the evaluation.
+Asked for: switch the CI model and production template to Helium and check the resulting run.
+Kept: [PR #62](https://github.com/trngqn-svg/LeeTKOB/pull/62) added a failing token-price test in `c6b0c7b` and corrected the estimate in `e0885d0`. The previous calculation gave USD 0.0003 for 1,000 Helium input tokens instead of USD 0.0015.
+Changed: Codex initially projected USD 0.122 for a CI run by reusing Flash-Lite token counts. In [attempt 2](https://github.com/trngqn-svg/LeeTKOB/actions/runs/50774731768/attempts/2), summing `costUsd` in the dev and own call logs gave USD 0.3096600 + USD 0.0974205 = USD 0.4070805 for 62 calls. These are list-price estimates from CI token usage. We have no production lab measurement from this run.
+Rejected: attributing the failure to exhausted quota without an HTTP status. [Attempt 1](https://github.com/trngqn-svg/LeeTKOB/actions/runs/50774731768/attempts/1) recorded 14 successes, 31 errors and 2 timeouts on the dev set. After the repository secret update, the same commit completed all 62 calls successfully. Dev recall reached 36/37 and own recall 13/13, with zero wrongful deductions on both sets. The two attempts do not isolate the cause.
+By hand: Quan chose Helium over the assistant's suggestion to try Flash first and limited the change to CI and the deployment template. The running VM was outside that change.
+
+## 2026-12-21 — PA#5 shared lab budget
+
+Tool: Codex.
+Asked for: revise the lab budget after the Helium evaluation.
+Kept: the assistant's proposed USD 1.50 default. At the CI average, 160 calls would cost about USD 1.05. This is a planning estimate for 80 submissions with two semantic constraints each. Actual token usage can vary.
+Changed: at Quan's request, use one default across models. Leave explicit overrides in place, including zero. The worker checks accumulated spend before each call, so the final call can exceed the threshold.
+Rejected: separate defaults for Helium and Flash.
+By hand: Quan chose the shared policy and reserved the production model change for a separate deployment.
+Verification: four configuration cases failed against the old default in `a912dfb`. After `ce7f5ae`, all 18 pipeline tests passed locally. The full local suite passed 667 tests and skipped nine Docker tests. These commits were local when recorded.
+
+## 2026-12-22 — PA#6 workflow evidence guide
+
+Tool: Codex.
+Asked for: document how the team works with coding assistants and link the decisions to evidence for the oral.
+Kept: the existing log format and a [guide to the contracts, tests and CI runs](docs/LLM-WORKFLOW.md).
+Changed: the guide distinguishes recommended practice from the PA#4 merges that bypassed a red check.
+Rejected: treating CI token estimates as production billing evidence or assigning a workflow score without the detailed rubric.
+By hand: Quan requested the guide. The team still needs to verify individual contributions and demonstrate them during the oral.
+
+## 2026-12-22 — PA#5 Q17 structured submission logs
+
+Tool: Codex.
+Asked for: follow a submission across the API, queue and worker and show how to inspect the result locally.
+Kept: use the existing server-generated submission ID for both services. The [local demo](PA5.md#find-one-submission-in-the-logs-q17) uses Fastify injection, in-memory SQLite, a fake sandbox and mocked HTTP responses.
+Changed: the old worker printed a synthetic student name and ID from a thrown error during the red run. The worker now emits selected event fields only. A final status of 200 alone also hid the initial 429 in the retry example, so the client keeps the status of each attempt.
+Rejected: dumping the full model call record to stdout. It includes the prompt. HTTP status alone also cannot prove that a quota was exhausted.
+By hand: Quan requested review points for the implementation. Production verification is still pending.
+Verification: seven of the first eight Q17 tests failed before implementation (test commit `35205ef`). Two further tests cover a zero cap and an API error. All ten passed locally, including the privacy checks. The full local suite passed 677 tests and skipped nine Docker sandbox tests. No live model call was made.
+
+## 2026-12-22 — PA#5 Q18 OpenTelemetry and Grafana Cloud
+
+Tool: Codex.
+Asked for: prepare Grafana Cloud configuration and a connection guide before the team creates a stack.
+Kept: a nullable W3C parent in SQLite, explicit spans, Q17 event fields, periodic metrics and an optional Alloy overlay. The dashboard and [verification steps](PA5.md#grafana-cloud-setup-and-verification-q18) are in the repository.
+Changed: the first SDK selection produced ten moderate findings in `npm audit --omit=dev`. The updated dependency set passed that check. The test receiver also checks actual queue depth and the configured USD cap.
+Rejected: mounting the Docker socket in the collector or shipping arbitrary container output. Only the two application processes emit the selected events to Alloy.
+By hand: Quan chose Grafana Cloud and confirmed there is no stack yet. Stack creation, VM rollout, dashboard inspection and recording live costs remain pending.
+Verification: the red run at `a3b38f0` lacked migration 003 and the telemetry module. The loopback OTLP test passed after implementation. Alloy v1.23.0 validated the config and forwarded all three signals to a local HTTP receiver with mock Basic auth. All 15 PromQL expressions parsed with a one-minute test interval. The full suite passed 678 tests and skipped nine Docker tests. No live model or Cloud call was used for testing.
+
+## 2026-12-22 - PA#5 Q19 judge deadline alert
+
+Tool: Codex.
+Asked for: implement the SLO and exercise its alert. Quan approved importing the YAML into the team's Grafana Cloud stack with existing notification settings.
+Kept: 95% judged within 60 seconds, measured over five minutes of elapsed deadlines. The API reads one shared SQLite window across workers.
+Changed: the first local collector fixture used an unsupported nop exporter. Alloy validation caught it. The drill now forwards metrics only and records structured API events locally. Grafana initially imported the alert paused. Resuming it and checking the rule page confirmed evaluation.
+Rejected: calculating compliance solely from completed worker durations. A stopped worker leaves submissions queued and the histogram silent. Also avoided disrupting production for the drill.
+By hand: Quan selected the Grafana Cloud option and approved the rule import. Live VM data verification remains pending.
+Verification: the first test run failed on the missing SLO module (a14d368). The full local suite passed 683 tests with nine Docker skips. Promtool passed the rule tests. [Matching API and Prometheus history](docs/q19-local-drill.jsonl) records a local firing at 09:41:39 UTC. Cloud evaluation was enabled separately. No production firing is claimed.
+
 ## 2026-12-22 — PA#5 web pages (L16–L19)
 
 Tool: Claude Code (Opus).

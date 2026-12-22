@@ -1,0 +1,49 @@
+rule_files:
+  - judge-slo.yaml
+evaluation_interval: 30s
+tests:
+  - name: deadline below target for one minute then recovered
+    interval: 30s
+    input_series:
+      - series: leetkob_slo_eligible
+        values: "20 20 20 20 20"
+      - series: leetkob_slo_on_time
+        values: "19 18 18 18 19"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: LeeTKOBJudgeDeadline
+        exp_alerts: []
+      - eval_time: 1m30s
+        alertname: LeeTKOBJudgeDeadline
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              service: leetkob
+            exp_annotations:
+              summary: Fewer than 95% of submissions judged within 60 seconds
+              description: Check slo.window logs, queue age, worker availability and sandbox and model latency on the LeeTKOB dashboard.
+      - eval_time: 2m
+        alertname: LeeTKOBJudgeDeadline
+        exp_alerts: []
+  - name: empty window, exactly 95 percent, stale outage and short dip stay quiet
+    interval: 30s
+    input_series:
+      - series: 'leetkob_slo_eligible{instance="idle"}'
+        values: "0 0 0 0"
+      - series: 'leetkob_slo_on_time{instance="idle"}'
+        values: "0 0 0 0"
+      - series: 'leetkob_slo_eligible{instance="boundary"}'
+        values: "20 20 20 20"
+      - series: 'leetkob_slo_on_time{instance="boundary"}'
+        values: "19 19 19 19"
+      - series: 'leetkob_slo_eligible{instance="stale"}'
+        values: "1 _ _ _"
+      - series: 'leetkob_slo_on_time{instance="stale"}'
+        values: "0 _ _ _"
+    alert_rule_test:
+      - eval_time: 1m
+        alertname: LeeTKOBJudgeDeadline
+        exp_alerts: []
+      - eval_time: 1m30s
+        alertname: LeeTKOBJudgeDeadline
+        exp_alerts: []

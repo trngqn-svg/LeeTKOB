@@ -1,6 +1,8 @@
 // npm run worker: the judge worker process, next to the API (ARCHITECTURE section 2.3).
 // It shares the SQLite file at DB_PATH with the API and is the only process that reaches
 // Docker. It stops after the job in hand on SIGTERM (docker stop) or SIGINT (Ctrl+C).
+import { createTelemetry } from "./telemetry.ts";
+import { emit, stdoutLog } from "./logging.ts";
 import { hostname } from "node:os";
 import { openDatabase } from "./db/connection.ts";
 import { createPipelineFromEnv } from "./judge/pipeline.ts";
@@ -15,9 +17,16 @@ const config = readWorkerConfig(
 const judgeConstraints = createPipelineFromEnv(process.env);
 
 const db = openDatabase(config.dbPath);
+const telemetry = createTelemetry(
+  "worker",
+  process.env.OTEL_EXPORTER_OTLP_ENDPOINT,
+);
+const lifecycleLog = telemetry?.sink(stdoutLog) ?? stdoutLog;
 const worker = startWorker(
   {
     db,
+    writeLog: stdoutLog,
+    telemetry,
     queue: config.queue,
     now: () => new Date(),
     runInSandbox,
@@ -28,20 +37,17 @@ const worker = startWorker(
   },
   { pollMs: 1000 },
 );
-console.log(
-  `worker ${config.queue.workerId} started on ${config.dbPath} (lease ${config.queue.leaseSeconds} s, ${config.queue.maxAttempts} attempts)`,
-);
+emit(lifecycleLog, "info", { service: "worker", event: "worker.started" });
 
 let stopping = false;
-async function shutdown(signal: string) {
+async function shutdown() {
   if (stopping) return;
   stopping = true;
-  console.log(
-    `worker ${config.queue.workerId}: ${signal}, finishing the job in hand`,
-  );
+  emit(lifecycleLog, "info", { service: "worker", event: "worker.stopping" });
   await worker.stop();
+  await telemetry?.shutdown();
   db.close();
   process.exit(0);
 }
-process.on("SIGTERM", () => void shutdown("SIGTERM"));
-process.on("SIGINT", () => void shutdown("SIGINT"));
+process.on("SIGTERM", () => void shutdown());
+process.on("SIGINT", () => void shutdown());

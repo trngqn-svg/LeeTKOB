@@ -100,7 +100,12 @@ export interface ModelReply {
 export interface ModelClient {
   readonly provider: string;
   readonly model: string;
-  complete(prompt: string, signal: AbortSignal): Promise<ModelReply>;
+  /** One slot per HTTP attempt, null until response headers arrive. */
+  complete(
+    prompt: string,
+    signal: AbortSignal,
+    httpStatuses?: (number | null)[],
+  ): Promise<ModelReply>;
 }
 
 /** One row of model_calls / one line of the checker's call log. */
@@ -111,6 +116,7 @@ export interface ModelCallRecord {
   prompt: string;
   promptTokens: number | null;
   completionTokens: number | null;
+  httpStatuses?: readonly (number | null)[];
   latencyMs: number;
   costUsd: number;
   outcome: "ok" | "timeout" | "schema_invalid" | "error";
