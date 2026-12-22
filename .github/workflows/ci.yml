@@ -180,6 +180,10 @@ jobs:
               for (const c of calls) count[c.outcome] = (count[c.outcome] ?? 0) + 1;
               console.log(f + ": " + JSON.stringify(count));
               console.log("  " + calls.map((c) => (c.outcome === "ok" ? "." : "E")).join(""));
+              // The last HTTP status of each failed call, so a red gate names 429 at once.
+              const status = {};
+              for (const c of calls) if (c.outcome !== "ok") { const s = String(c.httpStatuses?.at(-1) ?? "none"); status[s] = (status[s] ?? 0) + 1; }
+              console.log("  HTTP status of failed calls: " + JSON.stringify(status));
             }'
       # Predictions, call logs (request ids, tokens, cost) and summaries of this attempt,
       # kept for the repeated runs and the cost of one CI run (task L12).

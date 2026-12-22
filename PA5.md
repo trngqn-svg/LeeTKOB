@@ -234,6 +234,11 @@ The container reads one password from stdin. It needs no mounts, Docker socket, 
 
 For a local client test use `npx vitest run tests/unit/load.test.ts`. It uses fixtures and never runs submitted code or calls a real model. The measured deployment run, screenshot, bottleneck and follow-up commit belong to Q21.
 
+## Post-mortem
+
+[2026-12-02 — The Gemini free-tier quota turned the CI eval gate red](docs/postmortem/2026-12-02-gemini-quota.md):
+a real incident in CI, with the timeline linked to the runs, artifacts and commits of that day.
+
 ## The FAQ entries we rely on
 
 Where the brief is silent, the deployment follows the product owners' FAQ,

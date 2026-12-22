@@ -571,3 +571,34 @@ Changed: a network-only client could not measure provider usage through the old 
 Rejected: retrying ambiguous POSTs, inferring duplicates from the number of HTTP responses or estimating total spend from the earlier single production submission.
 By hand: Quan approved checking the container in isolation. The production run and saturation analysis belong to Q21.
 Verification: 687 tests passed, nine Docker sandbox tests skipped locally. A loopback CLI test used the real API and queue with fake sandbox and model responses. It reconciled 80/80 and summed the fixture charges. An injected 429 retried once while a 503 remained a lost submission. The standalone Docker entrypoint also reached 80/80 against a separate mock API sharing only a loopback network namespace on the VM. Neither test measures production throughput.
+
+## 2026-12-18 to 2026-12-20 — PA#5 contracts, lists, published block, appeals and /version (T16–T20)
+
+Tool: Claude Code.
+Asked for: T16 to T20 of `docs/TASKS.md`: the contracts and the FAQ entries they rely on, the list endpoints, the `published` block of `GET /submissions/{id}`, appeals with the TA's decision, and `GET /version` with the deploy and rollback section of `PA5.md`.
+Kept:
+
+- **T16 ([PR #57](https://github.com/trngqn-svg/LeeTKOB/pull/57)):** the contracts first (`a4bd709`), the FAQ table of `PA5.md` (`f6e51a0`). The decisions: the full mark of a lab is always 10, so `labs` needs no column for it (FAQ-04, FAQ-11). One appeal per deduction, by `constraintCode`, within 7 days of Publish. A reason is required for both decisions, and there is no reopen (FAQ-13, FAQ-14).
+- **T17 and T18 ([PR #59](https://github.com/trngqn-svg/LeeTKOB/pull/59)):** tests first, red (`d5eff1d`, `a80e467`), then the code (`188b8f4`, `33ec000`). A student lists only their own submissions. Another class answers the same 404 as a missing id. `published` is `null` before Publish, and never shows an `unsure`, a sample pass, a TA-overruled violation or the review note.
+- **T19 ([PR #60](https://github.com/trngqn-svg/LeeTKOB/pull/60)):** red test `0d2b4ed`, then `689e70c`: migration `002_appeals` (it only adds a table, so the rollback of T20 still holds), and the published block moved to `src/published.ts`, so the decision answers the new mark from the same count.
+- **T20 ([PR #58](https://github.com/trngqn-svg/LeeTKOB/pull/58)):** contract `fc6c58f`, red test `52a69f9`, then `3296290`. The commit reaches the image as `ARG GIT_COMMIT` in the last layer, so `npm ci` stays cached.
+
+Changed:
+
+- T16: the contract commit `a4bd709` added the operations without their OpenAPI entries. `tests/unit/openapi.test.ts` failed on it, and `b564f85` added them.
+- T18: the T16 contract added `published` to `GET /submissions/{id}`, so the two `toEqual` checks of `get-submission.test.ts`, which compare the whole answer, broke. `published: null` was added in the test commit `a80e467`, which touches no `src/` file.
+- T19: `tests/unit/db.test.ts` lists the migrations by name, so it now names `002_appeals`, in the red test commit.
+- T20: while wiring `/version`, we found that the pipeline read `LAB_COST_CAP_USD` but `deploy/compose.yaml` never passed it, so the VM always ran with the 0.05 default. Compose now passes it (`af7db11`). The deploy commands in `docs/DEPLOYMENT.md` did not pass `GIT_COMMIT`, so `/version` would have said `unknown` on the VM (`9f134ba`).
+
+By hand: Trong Quan merged #57 to #60. Two open questions of T16 were left for the team: whether the TA's review note is ever shown to the student (FAQ-08 says "reason"), and which of several submissions counts for the mark.
+Verification: lint, format, typecheck and tests passed on each branch. `tests/unit/seed.test.ts` timed out at 5 s in the full local run (scrypt under parallel load). It passes alone and failed the same way on `main` before these branches. The T20 image built with `--build-arg GIT_COMMIT=$(git rev-parse HEAD)` answered `9f134ba…` on `/version`, and `unknown` without the argument. Not checked: `docker compose up` with Caddy on the VM. The new tests write Publish straight into the database instead of calling `POST /labs/{labId}/publish`.
+
+## 2026-12-22 — PA#5 T21 post-mortem of the 2026-12-02 Gemini quota incident
+
+Tool: Claude Code (Claude Opus 5.5).
+Asked for: write the post-mortem of the 2026-12-02 incident in `docs/postmortem/`, with the seven sections of the rubric and every timeline entry linked to evidence.
+Kept: [the post-mortem](docs/postmortem/2026-12-02-gemini-quota.md), built from the GitHub API run list of 2 and 3 December, the logs of 12 runs and the `eval-*` artifacts of 4 of them (`dev-call-log.jsonl`: `outcome` and `latencyMs` of each call). A one-line follow-up in `.github/workflows/ci.yml`: the read-only `model call outcomes` step also prints the last HTTP status of each failed call. The call log has carried `httpStatuses` since Q17 (`67a2102`).
+Changed: the first draft said `main` was red "nine times out of eleven" and that 22 runs failed that day. Counting the run list gave 8 of the 11 finished `main` runs and 23 failed runs. It also said every dev-set run had 0 wrongful deductions, but only the four artifacts read support that, so the sentence now names those four runs.
+Rejected: stating that the refusals at 14:38 and 14:42 UTC were the daily quota as a fact. The 429 bodies were never stored. The post-mortem infers it from the 52–149 ms failures, which are too fast for the retry of `6ff50e1`, and says what cannot be shown. Also rejected: making the CI step fail on a 429. It stays read-only, so the gate alone decides the result.
+By hand: Trong Quan asked for the task and reviews the pull request. The status of follow-up 7 (a CI key of its own) is for Quan to confirm.
+Verification: the new CI step was run with `bash` on a sample call log and printed `{"429":2,"none":1}`. `prettier --check` passes on the workflow and the post-mortem.
