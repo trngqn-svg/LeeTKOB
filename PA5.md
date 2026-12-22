@@ -209,6 +209,11 @@ node --import tsx deploy/slo-drill.mjs /absolute/path/to/prometheus /absolute/pa
 
 For a new stack, use [Grafana's rule import](https://grafana.com/docs/grafana/latest/alerting/alerting-rules/alerting-migration/) under Alert rules → More → Import alert rules. Select Prometheus YAML, upload only `deploy/judge-slo.yaml`, select the stack's Prometheus source and the LeeTKOB folder, then confirm and resume evaluation if paused. Avoid importing a duplicate on the existing stack.
 
+## Post-mortem
+
+[2026-12-02 — The Gemini free-tier quota turned the CI eval gate red](docs/postmortem/2026-12-02-gemini-quota.md):
+a real incident in CI, with the timeline linked to the runs, artifacts and commits of that day.
+
 ## The FAQ entries we rely on
 
 Where the brief is silent, the deployment follows the product owners' FAQ,

@@ -561,3 +561,13 @@ Rejected:
 
 Checked: the whole flow in Chrome against the real Caddyfile, API, worker and sandbox on a laptop, with `MODEL_OFF=1`: create a lab, three submissions, an early appeal, two decisions, Publish, two appeals, one rejected and one accepted, another student and another TA refused. Not checked: the deployment on the VM (L20) and a run with the real model.
 By hand: (to fill in) review of the code, the deployment, the walkthrough on the VM and the recording (L20, L21).
+
+## 2026-12-22 — PA#5 T21 post-mortem of the 2026-12-02 Gemini quota incident
+
+Tool: Claude Code (Claude Opus 5.5).
+Asked for: write the post-mortem of the 2026-12-02 incident in `docs/postmortem/`, with the seven sections of the rubric and every timeline entry linked to evidence.
+Kept: [the post-mortem](docs/postmortem/2026-12-02-gemini-quota.md), built from the GitHub API run list of 2 and 3 December, the logs of 12 runs and the `eval-*` artifacts of 4 of them (`dev-call-log.jsonl`: `outcome` and `latencyMs` of each call). A one-line follow-up in `.github/workflows/ci.yml`: the read-only `model call outcomes` step also prints the last HTTP status of each failed call. The call log has carried `httpStatuses` since Q17 (`67a2102`).
+Changed: the first draft said `main` was red "nine times out of eleven" and that 22 runs failed that day. Counting the run list gave 8 of the 11 finished `main` runs and 23 failed runs. It also said every dev-set run had 0 wrongful deductions, but only the four artifacts read support that, so the sentence now names those four runs.
+Rejected: stating that the refusals at 14:38 and 14:42 UTC were the daily quota as a fact. The 429 bodies were never stored. The post-mortem infers it from the 52–149 ms failures, which are too fast for the retry of `6ff50e1`, and says what cannot be shown. Also rejected: making the CI step fail on a 429. It stays read-only, so the gate alone decides the result.
+By hand: Trong Quan asked for the task and reviews the pull request. The status of follow-up 7 (a CI key of its own) is for Quan to confirm.
+Verification: the new CI step was run with `bash` on a sample call log and printed `{"429":2,"none":1}`. `prettier --check` passes on the workflow and the post-mortem.
