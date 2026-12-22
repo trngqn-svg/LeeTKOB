@@ -27,7 +27,8 @@ import {
 import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { OTLPMetricExporter } from "@opentelemetry/exporter-metrics-otlp-http";
 import { OTLPLogExporter } from "@opentelemetry/exporter-logs-otlp-http";
-import type { LogEntry, LogSink } from "./logging.ts";
+import { readJudgeWindow } from "./slo.ts";
+import { emit, type LogEntry, type LogSink } from "./logging.ts";
 import type { ClaimedJob } from "./db/queue.ts";
 import type { ConstraintResult } from "./judge/types.ts";
 
@@ -56,6 +57,7 @@ export function createTelemetry(
   endpoint?: string,
   db?: DatabaseSync,
   cap?: number,
+  writeLog?: LogSink,
 ) {
   if (!endpoint) return;
   const resource = resourceFromAttributes({
@@ -106,12 +108,28 @@ export function createTelemetry(
   const total = seconds("leetkob_submission_seconds");
   if (service === "api" && db && cap !== undefined) {
     // One reader for the shared database, regardless of worker replica count.
+    const eligible = meter.createObservableGauge("leetkob_slo_eligible");
+    const onTime = meter.createObservableGauge("leetkob_slo_on_time");
+    let previous = "";
     const depth = meter.createObservableGauge("leetkob_queue_depth");
     const age = meter.createObservableGauge("leetkob_queue_oldest_seconds");
     const spend = meter.createObservableGauge("leetkob_lab_spend_usd");
     const limit = meter.createObservableGauge("leetkob_lab_cap_usd");
     meter.addBatchObservableCallback(
       (result) => {
+        const counts = readJudgeWindow(db, new Date());
+        result.observe(eligible, counts.eligible);
+        result.observe(onTime, counts.onTime);
+        const key = counts.eligible + "/" + counts.onTime;
+        const missed = counts.eligible > counts.onTime;
+        if (missed || key !== previous) {
+          emit(sink(writeLog), missed ? "warn" : "info", {
+            service: "api",
+            event: "slo.window",
+            ...counts,
+          });
+          previous = key;
+        }
         const queue = db
           .prepare(
             "SELECT COUNT(*) AS n, MIN(created_at) AS oldest FROM submissions WHERE status='queued'",
@@ -138,7 +156,7 @@ LEFT JOIN submissions s ON s.lab_id=l.id LEFT JOIN model_calls mc ON mc.submissi
           result.observe(limit, cap, labels);
         }
       },
-      [depth, age, spend, limit],
+      [depth, age, spend, limit, eligible, onTime],
     );
   }
 
@@ -152,7 +170,7 @@ LEFT JOIN submissions s ON s.lab_id=l.id LEFT JOIN model_calls mc ON mc.submissi
         severityText: event.level.toUpperCase(),
         context: span ? contextOf(span) : ROOT_CONTEXT,
       });
-      if (event.service === "api" && event.event !== "api.started") {
+      if (event.service === "api" && "httpStatus" in event) {
         requests.add(1, {
           route: event.route,
           status: String(event.httpStatus),

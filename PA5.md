@@ -157,6 +157,38 @@ If all panels are empty, check Alloy logs for authentication or connection error
 
 To disable export, run the base deploy command with only `deploy/compose.yaml` on the same commit, then `observe stop alloy`. Keep the data volume. In-flight telemetry may be lost during outages. The judge never waits for a Cloud response.
 
+## Judge deadline SLO and alert (Q19)
+
+**Objective.** In each rolling five-minute window of submission deadlines, at least 95% of submissions must have a stored judge result within 60 seconds of submission. The clock runs from the API's `created_at` to the worker's `finished_at`, including queue time. A wrong answer is a judge result. Human review and Publish happen later.
+
+**Measurement.** At time T the API reads submissions created in (T − 6 minutes, T − 1 minute] from SQLite every 15 seconds. This gives every submission the full 60 seconds. Each row counts once, including retries. The denominator is `leetkob_slo_eligible`. The numerator is `leetkob_slo_on_time`, judged rows with elapsed time from 0 through 60,000 ms. Late, queued, running and failed rows miss the deadline. A completed-job histogram alone would miss a stopped worker. See [window calculation](src/slo.ts) and [export](src/telemetry.ts).
+
+**Alert.** [LeeTKOBJudgeDeadline in Grafana Cloud](https://epicstork454.grafana.net/alerting/grafana/aae8db24-8176-5470-80ac-feaf14de9732/view) evaluates the [Prometheus rule](deploy/judge-slo.yaml) every 30 seconds. A ratio below 0.95 for one continuous minute fires a warning. At 19 of 20 the objective is met. At 18 of 20 it is breached. Even a single missed submission in an otherwise empty window counts. A zero denominator or a sample at least 45 seconds old produces no ratio. The imported rule maps no data to OK, so Normal alone cannot establish compliance or detect an exporter outage.
+
+**Triage.** In [the dashboard](https://epicstork454.grafana.net/d/leetkob-operations/leetkob-c2b7-judge-operations), compare queue depth and age with worker p95, model latency and timeouts. Check worker availability and inspect the affected submission trace. In Loki use `{service_name="leetkob-api"} |= "slo.window"` for the counts. The API logs changes and repeats windows containing any misses. In Prometheus use `leetkob_slo_on_time / (leetkob_slo_eligible > 0)` to check recovery. Check sample freshness separately with `time() - timestamp(leetkob_slo_eligible)`.
+
+**Observed firing, isolated local run on 2026-12-22.** [API log and Prometheus ALERTS history](docs/q19-local-drill.jsonl) come from one run using Fastify injection, SQLite in memory, Alloy v1.23.0 and Prometheus v3.17.0 with the same rule. The fixture had no worker. No submitted code executed. The following timestamps are UTC.
+
+| Time         | Observation                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| 09:39:17.126 | API returned 202 and logged `submission.queued` for `sub-159e5bd2-b008-421a-b2fa-02075e891e0a`.                         |
+| 09:40:27.459 | API logged one eligible submission and zero on time.                                                                    |
+| 09:40:39.732 | Prometheus recorded Pending.                                                                                            |
+| 09:41:39.732 | Prometheus recorded Firing. The API still logged 0/1 at 09:41:42.500 and the alert API returned Firing at 09:41:42.927. |
+
+Reproduce from the repository root with Node, dependencies and local binaries. Use free loopback ports 14318, 19090 and 19234. The last command waits for real time to pass, prints the JSON lines and stops its two child processes.
+
+```bash
+npx vitest run tests/unit/worker.test.ts -t Q19
+promtool check rules deploy/judge-slo.yaml
+promtool test rules deploy/judge-slo.test.yaml
+node --import tsx deploy/slo-drill.mjs /absolute/path/to/prometheus /absolute/path/to/alloy
+```
+
+**Cloud rollout.** The rule was imported into the team's stack and evaluation resumed. The firing above is local. After deploying both Compose files, confirm fresh samples and match the Cloud rule history to Loki during the load test if it breaches the objective. Preserve the UTC time, counts and rule history. Never stop production workers just to manufacture a breach.
+
+For a new stack, use [Grafana's rule import](https://grafana.com/docs/grafana/latest/alerting/alerting-rules/alerting-migration/) under Alert rules → More → Import alert rules. Select Prometheus YAML, upload only `deploy/judge-slo.yaml`, select the stack's Prometheus source and the LeeTKOB folder, then confirm and resume evaluation if paused. Avoid importing a duplicate on the existing stack.
+
 ## The FAQ entries we rely on
 
 Where the brief is silent, the deployment follows the product owners' FAQ,

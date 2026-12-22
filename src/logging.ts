@@ -13,6 +13,7 @@ export const stdoutLog: LogSink = (line) => {
 
 type Level = "info" | "warn" | "error";
 type ApiEvent =
+  | { event: "slo.window"; eligible: number; onTime: number }
   | { event: "api.started"; port: number }
   | {
       event: "http.completed" | "submission.queued";

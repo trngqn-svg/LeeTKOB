@@ -47,6 +47,9 @@ LeeTKOB/
 │   ├── compose.yaml           # The deployment: Caddy, the API and the worker on the VM
 │   ├── compose.observability.yaml # Optional Grafana Cloud overlay (see PA5.md)
 │   ├── config.alloy           # Receive OTLP over the Compose network and forward to Cloud
+│   ├── judge-slo.yaml         # Deadline alert imported into Grafana Cloud
+│   ├── judge-slo.test.yaml    # Promtool boundary, stale and recovery scenarios
+│   ├── slo-drill.mjs          # Exercise the actual rule with a local API, Alloy and Prometheus
 │   ├── grafana-dashboard.json # Importable operations dashboard for Prometheus, Loki and Tempo
 │   ├── Caddyfile              # HTTPS for the public name, forwarded to the API
 │   └── leetkob.env.example    # What the root-only settings file on the VM holds
@@ -58,6 +61,7 @@ LeeTKOB/
 │   ├── ARCHITECTURE.md        # The design: schema, queue state machine, pipeline, endpoints
 │   ├── DECISIONS.md           # Each architecture decision, why, and its trade-offs
 │   ├── LLM-WORKFLOW.md        # How we review assistant work, with examples and links to tests and CI
+│   ├── q19-local-drill.jsonl  # Local drill with matching API logs and Prometheus alert history
 │   ├── DEPLOYMENT.md          # The Azure VM and how the app is deployed on it
 │   ├── PERMISSIONS.md         # What the assistant may do without asking
 │   ├── RECONSIDERATION.md     # The decisions reviewed again, with the planned spikes
@@ -77,6 +81,7 @@ LeeTKOB/
 ├── leetkob-eval/              # The lecturer's dev set and eval.mjs. Never edit it
 ├── src/
 │   ├── server.ts              # Starts the API: opens the database, listens on PORT
+│   ├── slo.ts                 # Deadline window for judge latency, including unfinished work
 │   ├── telemetry.ts           # Optional OpenTelemetry traces, metrics and Q17 log export
 │   ├── logging.ts             # Structured API and worker events correlated by submission ID
 │   ├── app.ts                 # Builds the Fastify app: error handler and routes

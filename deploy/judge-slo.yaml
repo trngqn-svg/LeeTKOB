@@ -1,0 +1,17 @@
+groups:
+  - name: leetkob-judge
+    interval: 30s
+    rules:
+      - alert: LeeTKOBJudgeDeadline
+        expr: |
+          min(
+            (leetkob_slo_on_time / (leetkob_slo_eligible > 0))
+            and (time() - timestamp(leetkob_slo_eligible) < 45)
+          ) < 0.95
+        for: 1m
+        labels:
+          severity: warning
+          service: leetkob
+        annotations:
+          summary: Fewer than 95% of submissions judged within 60 seconds
+          description: Check slo.window logs, queue age, worker availability and sandbox and model latency on the LeeTKOB dashboard.

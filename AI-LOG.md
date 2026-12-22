@@ -532,3 +532,13 @@ Changed: the first SDK selection produced ten moderate findings in `npm audit --
 Rejected: mounting the Docker socket in the collector or shipping arbitrary container output. Only the two application processes emit the selected events to Alloy.
 By hand: Quan chose Grafana Cloud and confirmed there is no stack yet. Stack creation, VM rollout, dashboard inspection and recording live costs remain pending.
 Verification: the red run at `a3b38f0` lacked migration 003 and the telemetry module. The loopback OTLP test passed after implementation. Alloy v1.23.0 validated the config and forwarded all three signals to a local HTTP receiver with mock Basic auth. All 15 PromQL expressions parsed with a one-minute test interval. The full suite passed 678 tests and skipped nine Docker tests. No live model or Cloud call was used for testing.
+
+## 2026-12-22 - PA#5 Q19 judge deadline alert
+
+Tool: Codex.
+Asked for: implement the SLO and exercise its alert. Quan approved importing the YAML into the team's Grafana Cloud stack with existing notification settings.
+Kept: 95% judged within 60 seconds, measured over five minutes of elapsed deadlines. The API reads one shared SQLite window across workers.
+Changed: the first local collector fixture used an unsupported nop exporter. Alloy validation caught it. The drill now forwards metrics only and records structured API events locally. Grafana initially imported the alert paused. Resuming it and checking the rule page confirmed evaluation.
+Rejected: calculating compliance solely from completed worker durations. A stopped worker leaves submissions queued and the histogram silent. Also avoided disrupting production for the drill.
+By hand: Quan selected the Grafana Cloud option and approved the rule import. Live VM data verification remains pending.
+Verification: the first test run failed on the missing SLO module (a14d368). The full local suite passed 683 tests with nine Docker skips. Promtool passed the rule tests. [Matching API and Prometheus history](docs/q19-local-drill.jsonl) records a local firing at 09:41:39 UTC. Cloud evaluation was enabled separately. No production firing is claimed.

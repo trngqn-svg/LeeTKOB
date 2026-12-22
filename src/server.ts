@@ -17,6 +17,7 @@ const telemetry = createTelemetry(
     MODEL_OFF: "1",
     LAB_COST_CAP_USD: process.env.LAB_COST_CAP_USD,
   }).costCapUsd,
+  stdoutLog,
 );
 const app = buildApp(
   createStore({ users: [], labs: [] }),
