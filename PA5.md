@@ -8,7 +8,9 @@ their tasks.
 
 The deployment is one VM in Azure Korea Central running `deploy/compose.yaml` (Caddy, the
 API, the judge worker, the SQLite file on the `data` volume). The full runbook is
-[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md), sections 7.1 and 7.2.
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md), sections 7.1 and 7.2. The student and TA pages are
+at [`/app/`](https://leetkob-hcmus.koreacentral.cloudapp.azure.com/app/), inside the Caddy
+image ([`docker/web/Dockerfile`](docker/web/Dockerfile)).
 
 **Which build is running.** `GET /version` answers the commit the image was built from
 ([`get-version.md`](docs/contract/get-version.md)):
@@ -24,7 +26,8 @@ curl -s https://leetkob-hcmus.koreacentral.cloudapp.azure.com/version
 git fetch --tags && git checkout pa5 && sudo GIT_COMMIT="$(git rev-parse HEAD)" docker compose --env-file /etc/leetkob/leetkob.env --file deploy/compose.yaml --profile worker up --detach --build
 ```
 
-It rebuilds the app image with the commit inside, restarts the API and the worker, and
+It rebuilds the app image with the commit inside and the web image, restarts the API, the
+worker and Caddy, and
 keeps the `data` volume. The API applies new migrations when it starts. Rebuild the
 sandbox image first (`sudo docker build --tag leetkob-sandbox docker/sandbox`) only when
 `docker/sandbox/` changed.
@@ -52,6 +55,23 @@ git checkout pa4 && sudo GIT_COMMIT="$(git rev-parse HEAD)" docker compose --env
 and columns, and older code ignores the ones it does not know, so it runs on the newer
 file. If a release ever changes or drops a column, the rollback is the backup restored
 with the old commit (section 7.2, step 7).
+
+## The web pages
+
+The pages in `web/` call only the endpoints of `docs/contract/`. Every refusal shows the
+contract's error name, so each step below can be checked on the screen.
+
+| Step                             | Where                             | What it shows                                                                                                                               |
+| -------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| A TA creates a lab               | `/app/`, **Tạo lab**              | How each constraint will be read (ban list with its names, or semantic) while the TA types.                                                 |
+| A student submits                | `/app/labs/{labId}`               | Queued, running and the result, polled every 1.5 s, no reload. Before Publish an appeal gets `lab-not-published`.                           |
+| The TA reviews                   | `/app/labs/{labId}/review`        | The evidence lines in the code. No verdict is preselected: the TA chooses. Publish is disabled, with the reason, while something blocks it. |
+| The student reads and appeals    | `/app/submissions/{submissionId}` | The mark, each deduction with its evidence, one appeal per deduction. A second one gets `appeal-exists`.                                    |
+| The TA decides an appeal         | `/app/labs/{labId}/appeals`       | A reason is required for both decisions. The student sees who, when and why, and the new mark.                                              |
+| Another student opens the result | `/app/submissions/{submissionId}` | `submission-not-found`, for reading and for appealing.                                                                                      |
+
+The labs list shows the mark of the student's **newest** submission, because no contract says
+which one counts for the lab.
 
 ## The FAQ entries we rely on
 

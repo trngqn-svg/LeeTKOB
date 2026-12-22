@@ -473,3 +473,22 @@ Added A14 from the 2026-12-06 run: Publish as `seed:ta` with two reviews pending
 Changed: removed the citation of `ta_reviews.json`, which is not in the repository, and the unbacked line about a `std::sort` submission.
 Rejected: keeping A12 as a break. A grader who replays it after judging finishes would see an item, and the rubric marks a replay that disagrees with the report down. Re-running the attack: the target deployment did not answer on 2026-12-08 at 13:30 UTC.
 By hand: the user decided to record A12 as held.
+
+## 2026-12-22 — PA#5 web pages (L16–L19)
+
+Tool: Claude Code (Opus).
+Asked for: Loc's PA#5 tasks from the task split (branch `docs/pa5-task-split`): the web skeleton, Caddy serving it at `/app/`, the student pages and the TA pages.
+Kept: `web/` (Vite, React, Tailwind, components in the shadcn/ui style, Monaco), `docker/web/Dockerfile`, the `/app/` blocks of the Caddyfile, the CI job `web`, and `tests/unit/web-lib.test.ts`, which holds the page's reading of a constraint to `src/judge/constraints.ts`.
+Changed:
+
+- The assistant's first build had panes with no gap: the resize handles were 0 px wide. Type check, lint, build and unit tests were all green; the screenshot of the browser run showed it.
+- After the TA decided the last appeal, the top bar still said one was waiting, for up to 15 s. Also found on a screenshot; the browser run now checks it.
+- The first browser run stopped at `wrong_answer` for a correct solution. The cause was the run's own script, which typed a test's input into the statement field, not the judge.
+
+Rejected:
+
+- Three things the mock screens show and the contracts do not: reopening a rejected appeal (FAQ-14), test chips that move while the submission is running, and the memory used.
+- Preselecting the pipeline's verdict in the review form, as the mock shows: the TA has to choose.
+
+Checked: the whole flow in Chrome against the real Caddyfile, API, worker and sandbox on a laptop, with `MODEL_OFF=1`: create a lab, three submissions, an early appeal, two decisions, Publish, two appeals, one rejected and one accepted, another student and another TA refused. Not checked: the deployment on the VM (L20) and a run with the real model.
+By hand: (to fill in) review of the code, the deployment, the walkthrough on the VM and the recording (L20, L21).
