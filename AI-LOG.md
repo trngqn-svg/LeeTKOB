@@ -562,6 +562,28 @@ Rejected:
 Checked: the whole flow in Chrome against the real Caddyfile, API, worker and sandbox on a laptop, with `MODEL_OFF=1`: create a lab, three submissions, an early appeal, two decisions, Publish, two appeals, one rejected and one accepted, another student and another TA refused. Not checked: the deployment on the VM (L20) and a run with the real model.
 By hand: (to fill in) review of the code, the deployment, the walkthrough on the VM and the recording (L20, L21).
 
+## 2026-12-18 to 2026-12-20 — PA#5 contracts, lists, published block, appeals and /version (T16–T20)
+
+Tool: Claude Code.
+Asked for: T16 to T20 of `docs/TASKS.md`: the contracts and the FAQ entries they rely on, the list endpoints, the `published` block of `GET /submissions/{id}`, appeals with the TA's decision, and `GET /version` with the deploy and rollback section of `PA5.md`.
+Kept:
+
+- **T16 ([PR #57](https://github.com/trngqn-svg/LeeTKOB/pull/57)):** the contracts first (`a4bd709`), the FAQ table of `PA5.md` (`f6e51a0`). The decisions: the full mark of a lab is always 10, so `labs` needs no column for it (FAQ-04, FAQ-11). One appeal per deduction, by `constraintCode`, within 7 days of Publish. A reason is required for both decisions, and there is no reopen (FAQ-13, FAQ-14).
+- **T17 and T18 ([PR #59](https://github.com/trngqn-svg/LeeTKOB/pull/59)):** tests first, red (`d5eff1d`, `a80e467`), then the code (`188b8f4`, `33ec000`). A student lists only their own submissions. Another class answers the same 404 as a missing id. `published` is `null` before Publish, and never shows an `unsure`, a sample pass, a TA-overruled violation or the review note.
+- **T19 ([PR #60](https://github.com/trngqn-svg/LeeTKOB/pull/60)):** red test `0d2b4ed`, then `689e70c`: migration `002_appeals` (it only adds a table, so the rollback of T20 still holds), and the published block moved to `src/published.ts`, so the decision answers the new mark from the same count.
+- **T20 ([PR #58](https://github.com/trngqn-svg/LeeTKOB/pull/58)):** contract `fc6c58f`, red test `52a69f9`, then `3296290`. The commit reaches the image as `ARG GIT_COMMIT` in the last layer, so `npm ci` stays cached.
+
+Changed:
+
+- T16: the contract commit `a4bd709` added the operations without their OpenAPI entries. `tests/unit/openapi.test.ts` failed on it, and `b564f85` added them.
+- T18: the T16 contract added `published` to `GET /submissions/{id}`, so the two `toEqual` checks of `get-submission.test.ts`, which compare the whole answer, broke. `published: null` was added in the test commit `a80e467`, which touches no `src/` file.
+- T19: `tests/unit/db.test.ts` lists the migrations by name, so it now names `002_appeals`, in the red test commit.
+- T20: while wiring `/version`, we found that the pipeline read `LAB_COST_CAP_USD` but `deploy/compose.yaml` never passed it, so the VM always ran with the 0.05 default. Compose now passes it (`af7db11`). The deploy commands in `docs/DEPLOYMENT.md` did not pass `GIT_COMMIT`, so `/version` would have said `unknown` on the VM (`9f134ba`).
+
+Rejected: (to fill in by Trong Quan: a suggestion of the assistant that was turned down, and why.)
+By hand: Trong Quan merged #57 to #60. Two open questions of T16 were left for the team: whether the TA's review note is ever shown to the student (FAQ-08 says "reason"), and which of several submissions counts for the mark.
+Verification: lint, format, typecheck and tests passed on each branch. `tests/unit/seed.test.ts` timed out at 5 s in the full local run (scrypt under parallel load). It passes alone and failed the same way on `main` before these branches. The T20 image built with `--build-arg GIT_COMMIT=$(git rev-parse HEAD)` answered `9f134ba…` on `/version`, and `unknown` without the argument. Not checked: `docker compose up` with Caddy on the VM. The new tests write Publish straight into the database instead of calling `POST /labs/{labId}/publish`.
+
 ## 2026-12-22 — PA#5 T21 post-mortem of the 2026-12-02 Gemini quota incident
 
 Tool: Claude Code (Claude Opus 5.5).
