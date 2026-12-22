@@ -1,3 +1,4 @@
+import { submissionParent } from "../telemetry.ts";
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
 import type { FastifyInstance } from "fastify";
@@ -60,7 +61,7 @@ export function registerSubmissions(
     "SELECT COUNT(*) AS n, MIN(created_at) AS oldest FROM submissions WHERE student_id = ? AND created_at > ?",
   );
   const insert = db.prepare(
-    "INSERT INTO submissions (id, lab_id, student_id, source_code, created_at) VALUES (?, ?, ?, ?, ?)",
+    "INSERT INTO submissions (id, lab_id, student_id, source_code, created_at, traceparent) VALUES (?, ?, ?, ?, ?, ?)",
   );
 
   app.post<{ Params: { labId: string } }>(
@@ -176,7 +177,14 @@ export function registerSubmissions(
             { limit: "per-minute", max: maxPerMinute },
           );
         }
-        insert.run(id, labId, user.id, sourceCode, createdAt);
+        insert.run(
+          id,
+          labId,
+          user.id,
+          sourceCode,
+          createdAt,
+          submissionParent(request, id),
+        );
         db.exec("COMMIT");
       } catch (error) {
         db.exec("ROLLBACK");

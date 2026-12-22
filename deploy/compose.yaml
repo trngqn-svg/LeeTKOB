@@ -76,7 +76,7 @@ services:
     # The key and the model may be empty only with MODEL_OFF=1. The worker checks that
     # itself when it starts (readPipelineConfig) and stops with a message otherwise,
     # which Compose cannot express. MODEL_DELAY_MS spaces the calls for the rate limit.
-    # LAB_COST_CAP_USD is the model spend per lab (empty: 0.05, src/judge/pipeline.ts).
+    # LAB_COST_CAP_USD is the model spend per lab (empty: 1.50, src/judge/pipeline.ts).
     environment:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-}

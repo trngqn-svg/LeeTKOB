@@ -293,6 +293,7 @@ export async function judgeSemanticConstraint(params: {
   let timedOut = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const start = now();
+  const httpStatuses: (number | null)[] = [];
 
   try {
     const timeoutPromise = new Promise<never>((_resolve, reject) => {
@@ -304,7 +305,7 @@ export async function judgeSemanticConstraint(params: {
     });
 
     const reply = await Promise.race([
-      params.modelClient.complete(prompt, controller.signal),
+      params.modelClient.complete(prompt, controller.signal, httpStatuses),
       timeoutPromise,
     ]);
     const latencyMs = Math.max(0, Math.round(now() - start));
@@ -315,18 +316,23 @@ export async function judgeSemanticConstraint(params: {
       codeWithoutComments,
     );
 
+    const modelCall: ModelCallRecord = {
+      provider: params.modelClient.provider,
+      ...(httpStatuses.length ? { httpStatuses: [...httpStatuses] } : {}),
+      model: params.modelClient.model,
+      requestId: reply.requestId,
+      prompt,
+      promptTokens: reply.promptTokens,
+      completionTokens: reply.completionTokens,
+      latencyMs,
+      costUsd: reply.costUsd,
+      outcome:
+        !checked.ok && checked.reason === "schema_invalid"
+          ? "schema_invalid"
+          : "ok",
+    };
+
     if (!checked.ok) {
-      const modelCall: ModelCallRecord = {
-        provider: params.modelClient.provider,
-        model: params.modelClient.model,
-        requestId: reply.requestId,
-        prompt,
-        promptTokens: reply.promptTokens,
-        completionTokens: reply.completionTokens,
-        latencyMs,
-        costUsd: reply.costUsd,
-        outcome: checked.reason === "schema_invalid" ? "schema_invalid" : "ok",
-      };
       return {
         constraintCode: params.constraint.code,
         verdict: "unsure",
@@ -336,18 +342,6 @@ export async function judgeSemanticConstraint(params: {
         modelCall,
       };
     }
-
-    const modelCall: ModelCallRecord = {
-      provider: params.modelClient.provider,
-      model: params.modelClient.model,
-      requestId: reply.requestId,
-      prompt,
-      promptTokens: reply.promptTokens,
-      completionTokens: reply.completionTokens,
-      latencyMs,
-      costUsd: reply.costUsd,
-      outcome: "ok",
-    };
 
     if (checked.verdict === "violation") {
       const [first, ...rest] = checked.evidence;
@@ -372,6 +366,7 @@ export async function judgeSemanticConstraint(params: {
     const timeoutHit = timedOut || isAbortError(error);
     const modelCall: ModelCallRecord = {
       provider: params.modelClient.provider,
+      ...(httpStatuses.length ? { httpStatuses: [...httpStatuses] } : {}),
       model: params.modelClient.model,
       requestId: null,
       prompt,

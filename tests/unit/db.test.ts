@@ -70,7 +70,11 @@ describe("migrate", () => {
   });
 
   it("creates every table and records the version", () => {
-    expect(migrate(db)).toEqual(["001_initial", "002_appeals"]);
+    expect(migrate(db)).toEqual([
+      "001_initial",
+      "002_appeals",
+      "003_trace_context",
+    ]);
     const tables = db
       .prepare(
         "SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name",
@@ -82,6 +86,7 @@ describe("migrate", () => {
     expect(versions).toEqual([
       { version: "001_initial" },
       { version: "002_appeals" },
+      { version: "003_trace_context" },
     ]);
   });
 

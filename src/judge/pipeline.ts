@@ -70,7 +70,7 @@ export function readPipelineConfig(env: Env): PipelineConfig {
   const modelOff = rawOff === "1";
   const timeoutMs = positiveInt(env, "MODEL_TIMEOUT_MS", 20_000);
   const delayMs = nonNegativeInt(env, "MODEL_DELAY_MS", 0);
-  const costCapUsd = nonNegativeUsd(env, "LAB_COST_CAP_USD", 0.05);
+  const costCapUsd = nonNegativeUsd(env, "LAB_COST_CAP_USD", 1.5);
 
   if (modelOff) {
     return {
@@ -131,12 +131,19 @@ export function createPipeline(options: PipelineOptions): JudgeConstraints {
 
   const costCapUsd = options.costCapUsd ?? Infinity;
 
-  return async ({ statement, constraints, sourceCode, labSpentUsd = 0 }) => {
+  return async ({
+    statement,
+    constraints,
+    sourceCode,
+    jobTrace,
+    labSpentUsd = 0,
+  }) => {
     const results: ConstraintResult[] = [];
     let spentUsd = labSpentUsd;
 
     for (const constraint of constraints) {
       if (constraint.kind === "ban_list") {
+        const rule = jobTrace?.start("hard_rule.check");
         try {
           results.push(await checkBan(sourceCode, constraint));
         } catch {
@@ -149,6 +156,7 @@ export function createPipeline(options: PipelineOptions): JudgeConstraints {
             modelCall: null,
           });
         }
+        jobTrace?.check(rule, results.at(-1)!);
         continue;
       }
 
@@ -181,6 +189,7 @@ export function createPipeline(options: PipelineOptions): JudgeConstraints {
       }
       calledModelOnce = true;
 
+      const call = jobTrace?.start("model.call");
       const result = await judgeSemanticConstraint({
         statement,
         constraint,
@@ -189,6 +198,7 @@ export function createPipeline(options: PipelineOptions): JudgeConstraints {
         timeoutMs: options.timeoutMs,
         ...(options.now ? { now: options.now } : {}),
       });
+      jobTrace?.check(call, result);
       spentUsd += result.modelCall?.costUsd ?? 0;
       results.push(result);
     }

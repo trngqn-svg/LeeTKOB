@@ -37,8 +37,7 @@ sandbox image first (`sudo docker build --tag leetkob-sandbox docker/sandbox`) o
 | CI          | `.github/workflows/`; the real-model `checker` job reads the repository secrets.                                                                                                         | `LLM_API_KEY`, `LLM_MODEL` (repository secrets) |
 | A laptop    | `.env`, copied from [`.env.example`](.env.example), git-ignored.                                                                                                                         | Your own key, if any (`MODEL_OFF=1` needs none) |
 
-`LAB_COST_CAP_USD` (the model spend per lab, default 0.05) is set in the VM's file and
-reaches the worker through `deploy/compose.yaml`.
+`LAB_COST_CAP_USD` sets the estimated model budget per lab for all models. The worker defaults to USD 1.50 when the variable is missing or empty. An explicit value in the VM environment file takes precedence through `deploy/compose.yaml`. A value of zero disables semantic calls. The worker checks spend before each call, so the last call can take the total over the cap.
 
 **Roll back to the previous release.** Take a backup of the database first
 (`docs/DEPLOYMENT.md`, section 7.2, step 7), then run the deploy command with the
@@ -52,6 +51,143 @@ git checkout pa4 && sudo GIT_COMMIT="$(git rev-parse HEAD)" docker compose --env
 and columns, and older code ignores the ones it does not know, so it runs on the newer
 file. If a release ever changes or drops a column, the rollback is the backup restored
 with the old commit (section 7.2, step 7).
+
+## Find one submission in the logs (Q17)
+
+Run this local PowerShell demo from the repo root. It uses an in-memory database, a fake sandbox and simulated Gemini responses. No key or Docker daemon is needed.
+
+```powershell
+$env:Q17_SHOW_LOGS = "1"
+try {
+  npm test -- tests/unit/worker.test.ts -t Q17
+} finally {
+  Remove-Item Env:Q17_SHOW_LOGS
+}
+```
+
+The test prints the nine JSON events for one synthetic submission after checking privacy. Follow its `submissionId` between the API and worker. The API and worker entry points write one JSON object per line to stdout, with UTC `time`, `level`, `service` and `event`. Requests without an authorized submission use a route template without the raw URL or a submission ID.
+
+| Event                                                 | What to verify                                                                                                                                                                                                                                                                               |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `submission.queued`                                   | The API returned 202. Use the ID in the response to find the submission.                                                                                                                                                                                                                     |
+| `job.claimed`, `sandbox.started`, `sandbox.completed` | The worker picked up that ID and recorded the sandbox result and duration.                                                                                                                                                                                                                   |
+| `constraint.checked`                                  | Check the constraint code, verdict, decision source and any fallback reason. A `cost_cap` fallback makes no provider request.                                                                                                                                                                |
+| `model.completed`                                     | One record per logical call. The demo's `[429, 200]` means one retry succeeded. A null slot means no HTTP response status was available for that attempt. Check `outcome` for timeouts and schema failures even with HTTP 200. Token counts and estimated USD cost cover the reported reply. |
+| `job.judged`                                          | The worker committed the result. Its duration starts at claim and excludes time waiting in the queue. A lost lease produces `job.lost` instead.                                                                                                                                              |
+| `http.completed`                                      | An authorized GET for the submission returns 200 and uses the same ID.                                                                                                                                                                                                                       |
+
+After deployment, from the VM repository root, replace `sub-REPLACE` with the ID from the POST response. This read-only example selects only matching JSON records from both services.
+
+```bash
+sudo docker compose --env-file /etc/leetkob/leetkob.env --file deploy/compose.yaml --profile worker logs --since 30m --no-log-prefix api worker |
+  python3 -c 'import json, sys
+for line in sys.stdin:
+    try:
+        row = json.loads(line)
+    except ValueError:
+        continue
+    if isinstance(row, dict) and row.get("submissionId") == sys.argv[1]:
+        print(line.rstrip())' sub-REPLACE
+```
+
+Do not expose raw database rows or offline evaluation artifacts as application logs. They can contain prompts. See [the event fields](src/logging.ts) and [the privacy tests](tests/unit/worker.test.ts).
+
+## Grafana Cloud setup and verification (Q18)
+
+**Status** Local OTLP verification completed. Cloud connection, dashboard import and live evidence are pending. The base deploy command above leaves export disabled. Once enabled, keep both Compose files in subsequent deploys and worker scaling commands.
+
+The API and each worker keep writing Q17 JSON to stdout. They also send the same selected fields, metrics and spans over OTLP/HTTP to Alloy on the private Compose network. Alloy forwards them over HTTPS to Grafana Cloud. It has no Docker socket, published port, database volume or model key. Only Alloy receives the Cloud token.
+
+### Verify locally before using Cloud
+
+```bash
+npx vitest run tests/unit/worker.test.ts -t Q18
+```
+
+This uses SQLite in memory, a fake sandbox, a simulated model error and a loopback HTTP receiver. It checks the parent chain, queue depth before and after claim, cap, outcome, log correlation and absence of sensitive fixture values. No Cloud account or model quota is required.
+
+### Connect a stack
+
+1. Create a [Grafana Cloud stack](https://grafana.com/products/cloud/). In the Cloud portal open the stack's [OpenTelemetry connection details](https://grafana.com/docs/grafana-cloud/send-data/otlp/send-data-otlp/). Copy the HTTPS **base** endpoint ending in `/otlp` and the OTLP instance ID. Generate a stack-scoped access policy token with only `metrics:write`, `logs:write` and `traces:write`.
+2. On the VM use `sudo touch /etc/leetkob/grafana.env`, `sudo chmod 600 /etc/leetkob/grafana.env` and `sudoedit /etc/leetkob/grafana.env`. Fill the following three values there. Use the raw token for Basic auth. Keep the file outside the clone. Never paste it into chat, a screenshot or a Compose config dump.
+
+```dotenv
+GRAFANA_OTLP_ENDPOINT=<HTTPS base endpoint from the OpenTelemetry tile>
+GRAFANA_OTLP_INSTANCE_ID=<OTLP instance ID>
+GRAFANA_OTLP_TOKEN=<raw access policy token>
+```
+
+3. From the checked-out release on the VM, after the normal VM and sandbox setup, run the following. The API applies migration 003 before workers start. Existing submissions can have a null parent.
+
+```bash
+observe() {
+  sudo GIT_COMMIT="$(git rev-parse HEAD)" docker compose \
+    --env-file /etc/leetkob/leetkob.env -f deploy/compose.yaml \
+    -f deploy/compose.observability.yaml --profile worker "$@"
+}
+observe config --quiet && observe up --detach --build
+observe ps
+observe logs --since 5m alloy
+```
+
+4. In Grafana open **Dashboards → New → Import**, upload [grafana-dashboard.json](deploy/grafana-dashboard.json) and map Prometheus to the stack's metrics source, Loki to logs and Tempo to traces. Save the dashboard link for the team's read-only handover. Never give a viewer the ingest token.
+
+### Check one submission
+
+Use a test lab with a ban and a semantic constraint. Submit a solution that passes its sandbox tests. Record the `submissionId` returned with HTTP 202. Paste it into **Submission ID** on the dashboard. It filters the log and trace panels only. Allow several 15-second export intervals for rate graphs.
+
+- **Loki** should show `submission.queued`, `job.claimed`, sandbox events, checks and `job.judged`. In Explore use `{service_name=~"leetkob-api|leetkob-worker"} |= "sub-REPLACE"`.
+- **Tempo** should show one trace. In Explore use `{ span.submissionId = "sub-REPLACE" }` and open its trace ID. The API creates the parent and stores it with the submission. The worker restores it after claiming the row.
+
+```text
+POST /labs/:labId/submissions
+  queue.wait
+    worker.judge
+      sandbox.run
+      hard_rule.check
+      model.call
+      verdict.store
+```
+
+A model span carries the configured model, outcome, estimated USD and available token counts. One logical call can include HTTP retries, detailed in Q17. A failed sandbox test skips constraint checks. Model-off and cap fallbacks create no model call. A retry of a job measures age from the original submit time.
+
+- **Prometheus** should show HTTP throughput and 4xx/5xx rates, queued count and oldest age, worker and end-to-end p95, model count by outcome, latency and failure rates including timeouts, unsure share and per-lab USD spend against the configured cap. Spend sums persisted call estimates before credits. Counts reset on worker restart. Unsure share uses all constraint checks in the rate window. Quiet windows can have no percentile or share. Short queues can drain between samples. Submission IDs appear only in logs and traces.
+
+If all panels are empty, check Alloy logs for authentication or connection errors and verify the stack and time range. If only a graph is empty, inspect `leetkob_queue_depth` and `leetkob_model_seconds_count` in Explore and compare the data source and metric names. Keep a screenshot and one trace ID after live verification. The alert and its firing history belong to Q19.
+
+To disable export, run the base deploy command with only `deploy/compose.yaml` on the same commit, then `observe stop alloy`. Keep the data volume. In-flight telemetry may be lost during outages. The judge never waits for a Cloud response.
+
+## Judge deadline SLO and alert (Q19)
+
+**Objective.** In each rolling five-minute window of submission deadlines, at least 95% of submissions must have a stored judge result within 60 seconds of submission. The clock runs from the API's `created_at` to the worker's `finished_at`, including queue time. A wrong answer is a judge result. Human review and Publish happen later.
+
+**Measurement.** At time T the API reads submissions created in (T − 6 minutes, T − 1 minute] from SQLite every 15 seconds. This gives every submission the full 60 seconds. Each row counts once, including retries. The denominator is `leetkob_slo_eligible`. The numerator is `leetkob_slo_on_time`, judged rows with elapsed time from 0 through 60,000 ms. Late, queued, running and failed rows miss the deadline. A completed-job histogram alone would miss a stopped worker. See [window calculation](src/slo.ts) and [export](src/telemetry.ts).
+
+**Alert.** [LeeTKOBJudgeDeadline in Grafana Cloud](https://epicstork454.grafana.net/alerting/grafana/aae8db24-8176-5470-80ac-feaf14de9732/view) evaluates the [Prometheus rule](deploy/judge-slo.yaml) every 30 seconds. A ratio below 0.95 for one continuous minute fires a warning. At 19 of 20 the objective is met. At 18 of 20 it is breached. Even a single missed submission in an otherwise empty window counts. A zero denominator or a sample at least 45 seconds old produces no ratio. The imported rule maps no data to OK, so Normal alone cannot establish compliance or detect an exporter outage.
+
+**Triage.** In [the dashboard](https://epicstork454.grafana.net/d/leetkob-operations/leetkob-c2b7-judge-operations), compare queue depth and age with worker p95, model latency and timeouts. Check worker availability and inspect the affected submission trace. In Loki use `{service_name="leetkob-api"} |= "slo.window"` for the counts. The API logs changes and repeats windows containing any misses. In Prometheus use `leetkob_slo_on_time / (leetkob_slo_eligible > 0)` to check recovery. Check sample freshness separately with `time() - timestamp(leetkob_slo_eligible)`.
+
+**Observed firing, isolated local run on 2026-12-22.** [API log and Prometheus ALERTS history](docs/q19-local-drill.jsonl) come from one run using Fastify injection, SQLite in memory, Alloy v1.23.0 and Prometheus v3.17.0 with the same rule. The fixture had no worker. No submitted code executed. The following timestamps are UTC.
+
+| Time         | Observation                                                                                                             |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------- |
+| 09:39:17.126 | API returned 202 and logged `submission.queued` for `sub-159e5bd2-b008-421a-b2fa-02075e891e0a`.                         |
+| 09:40:27.459 | API logged one eligible submission and zero on time.                                                                    |
+| 09:40:39.732 | Prometheus recorded Pending.                                                                                            |
+| 09:41:39.732 | Prometheus recorded Firing. The API still logged 0/1 at 09:41:42.500 and the alert API returned Firing at 09:41:42.927. |
+
+Reproduce from the repository root with Node, dependencies and local binaries. Use free loopback ports 14318, 19090 and 19234. The last command waits for real time to pass, prints the JSON lines and stops its two child processes.
+
+```bash
+npx vitest run tests/unit/worker.test.ts -t Q19
+promtool check rules deploy/judge-slo.yaml
+promtool test rules deploy/judge-slo.test.yaml
+node --import tsx deploy/slo-drill.mjs /absolute/path/to/prometheus /absolute/path/to/alloy
+```
+
+**Cloud rollout.** The rule was imported into the team's stack and evaluation resumed. The firing above is local. After deploying both Compose files, confirm fresh samples and match the Cloud rule history to Loki during the load test if it breaches the objective. Preserve the UTC time, counts and rule history. Never stop production workers just to manufacture a breach.
+
+For a new stack, use [Grafana's rule import](https://grafana.com/docs/grafana/latest/alerting/alerting-rules/alerting-migration/) under Alert rules → More → Import alert rules. Select Prometheus YAML, upload only `deploy/judge-slo.yaml`, select the stack's Prometheus source and the LeeTKOB folder, then confirm and resume evaluation if paused. Avoid importing a duplicate on the existing stack.
 
 ## The FAQ entries we rely on
 
