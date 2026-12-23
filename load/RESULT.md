@@ -31,9 +31,9 @@ Queue wait and service use SQLite creation, start and finish times. The two comp
 - Across 81 five-second host samples from `/proc/stat` and `/proc/meminfo`, CPU busy averaged 17.42% and peaked at 48.7%. Available memory stayed at or above 2,652 MiB. These samples include the load client and can miss shorter peaks.
 - Worker logs showed 80 hard-rule passes and 80 model passes. All 80 Gemini requests returned HTTP 200 without retries. Estimated cost before credits was $0.4847985. No check hit the cap.
 
-## Next experiment
+## Follow-up change
 
-Keep this one-worker baseline for comparison. Test two workers with the same VM, sandbox and workload, then compare queue wait, CPU, provider responses and spend. Even doubling throughput at the observed service time would fall short of the 76 completions needed in the first minute. No scaling change or second run has been made. The Q21 follow-up commit is still pending.
+The [two-worker change](https://github.com/trngqn-svg/LeeTKOB/commit/3b9a131) lets a second job run while the first waits for Gemini. The [budget buffer](https://github.com/trngqn-svg/LeeTKOB/commit/0a581cc) leaves USD 0.20 for outstanding calls. The measurements above are from one worker only. Deployment and a second run are pending. Compare queue wait, CPU, provider responses and spend on the same VM and workload. Even doubling throughput at the observed service time would fall short of the 76 completions needed in the first minute.
 
 ## Runner output
 

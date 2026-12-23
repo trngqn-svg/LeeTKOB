@@ -7,7 +7,7 @@ their tasks.
 ## Deploy and roll back
 
 The deployment is one VM in Azure Korea Central running `deploy/compose.yaml` (Caddy, the
-API, the judge worker, the SQLite file on the `data` volume). The full runbook is
+API, the judge workers, the SQLite file on the `data` volume). The full runbook is
 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md), sections 7.1 and 7.2. The student and TA pages are
 at [`/app/`](https://leetkob-hcmus.koreacentral.cloudapp.azure.com/app/), inside the Caddy
 image ([`docker/web/Dockerfile`](docker/web/Dockerfile)).
@@ -27,10 +27,12 @@ git fetch --tags && git checkout pa5 && sudo GIT_COMMIT="$(git rev-parse HEAD)" 
 ```
 
 It rebuilds the app image with the commit inside and the web image, restarts the API, the
-worker and Caddy, and
+workers and Caddy, and
 keeps the `data` volume. The API applies new migrations when it starts. Rebuild the
 sandbox image first (`sudo docker build --tag leetkob-sandbox docker/sandbox`) only when
 `docker/sandbox/` changed.
+
+The worker profile defaults to two replicas. Both use the same SQLite volume and derive distinct queue owners from their container hostnames. Keep `WORKER_ID` unset. Check both containers with `sudo docker ps --filter label=com.docker.compose.service=worker`. To restore one worker, set `WORKER_REPLICAS=1` in `/etc/leetkob/leetkob.env` and repeat the Compose up command for the deployed revision with the same observability overlay. Drain the queue first. See [the baseline](load/RESULT.md) for the original single-worker measurements.
 
 **Where each environment's configuration lives.** Nothing secret is in git.
 

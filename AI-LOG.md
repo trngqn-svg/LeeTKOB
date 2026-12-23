@@ -612,3 +612,9 @@ The assistant backed up the database and configuration, deployed the merged comm
 Verification: the runner and SQLite agreed on 80 judged submissions and a 379,662 ms p95. Worker events showed 80 HTTP 200 model responses and zero retries. Grafana recorded the Q19 alert. The 15-minute load check passed, but only 12 jobs finished in 60 seconds. The evidence is in [load/RESULT.md](load/RESULT.md).
 
 Decision left for the team: review the proposed two-worker comparison before changing production or spending quota on a second burst.
+
+## PA#5 Q21 — Buffer model spend and configure two workers
+
+Tool: Codex. The user proposed a soft threshold and requested local implementation with deployment deferred until merge. The implementation keeps the existing USD 1.50 target and leaves USD 0.20 for calls in flight. The threshold is checked before each logical call, including after a configured delay. It cannot enforce a strict ceiling because separate workers can read the same committed spend.
+
+Verification: the new budget tests first failed on the missing helper. An integration test interleaves two workers so the first must include both the second worker's commit and its own pending cost. A separate test runs two Node processes against one SQLite file. The local suite passed 714 tests and skipped nine Docker sandbox cases. Compose and the dashboard were checked statically. No production change or second load test was made.
