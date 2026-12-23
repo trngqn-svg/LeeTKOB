@@ -1,8 +1,10 @@
 # PA#5 — Final build, running and observed
 
-This file grows until the hand-in (task H1 in `docs/TASKS.md`): the public URL and
-`/version`, deploy and rollback, the SLO, the load test and the recording are added by
-their tasks.
+## Walkthrough recording (criterion 2)
+
+[Watch Demo LeetKOB on YouTube](https://youtu.be/RvXl48AJYu0)
+
+The walkthrough covers lab creation, live judging, TA review, publication and appeals on the [public deployment](https://leetkob-hcmus.koreacentral.cloudapp.azure.com/app/). Compare the [running version](https://leetkob-hcmus.koreacentral.cloudapp.azure.com/version) with [the `pa5` release](https://github.com/trngqn-svg/LeeTKOB/tree/pa5).
 
 ## Deploy and roll back
 
