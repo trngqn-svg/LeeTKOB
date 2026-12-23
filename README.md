@@ -48,7 +48,8 @@ LeeTKOB/
 │   ├── .dockerignore          # Send only the runner to the Docker build
 │   ├── run.ts                 # Authenticate, submit, reconcile and report over HTTP
 │   ├── RESULT.md              # Production burst results, timing and bottleneck analysis
-│   └── baseline-dashboard.jpg # Grafana during the one-worker production run
+│   ├── baseline-dashboard.jpg # Grafana during the one-worker production run
+│   └── two-workers-dashboard.jpg # Grafana during the two-worker production run
 ├── deploy/
 │   ├── compose.yaml           # The deployment: Caddy with the web pages, the API and the worker on the VM
 │   ├── compose.observability.yaml # Optional Grafana Cloud overlay (see PA5.md)
