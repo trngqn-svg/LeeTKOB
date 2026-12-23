@@ -66,6 +66,7 @@ LeeTKOB/
 │   ├── sandbox/Dockerfile     # The sandbox image: g++ and the non-root user 10001, nothing else
 │   └── web/Dockerfile         # The web image: builds web/ and puts it into Caddy at /app/
 ├── docs/
+│   ├── evidence/pa5-c2-c3/    # Production walkthrough results and Grafana trace screenshots
 │   ├── ARCHITECTURE.md        # The design: schema, queue state machine, pipeline, endpoints
 │   ├── DECISIONS.md           # Each architecture decision, why, and its trade-offs
 │   ├── LLM-WORKFLOW.md        # How we review assistant work, with examples and links to tests and CI
