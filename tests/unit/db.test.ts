@@ -4,6 +4,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
+import { once } from "node:events";
+import { Worker } from "node:worker_threads";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openDatabase } from "../../src/db/connection.ts";
 import { migrate } from "../../src/db/migrate.ts";
@@ -49,6 +51,39 @@ describe("openDatabase", () => {
     expect(pragma(db, "journal_mode")).toBe("wal");
     expect(pragma(db, "busy_timeout")).toBe(5000);
     db.close();
+  });
+
+  it("opens a fresh database even when another writer briefly blocks WAL setup", async () => {
+    const path = join(dir, "startup.db");
+    // Release the lock independently of the thread blocked in openDatabase.
+    const writer = new Worker(
+      `
+      const { parentPort, workerData } = require("node:worker_threads");
+      const db = new (require("node:sqlite").DatabaseSync)(workerData);
+      db.exec("PRAGMA journal_mode=DELETE; CREATE TABLE probe(id INTEGER); BEGIN IMMEDIATE; INSERT INTO probe VALUES(1)");
+      parentPort.postMessage("locked");
+      setTimeout(() => {
+        db.exec("COMMIT");
+        db.close();
+      }, 300);
+    `,
+      { eval: true, workerData: path },
+    );
+    const done = once(writer, "exit");
+    try {
+      await once(writer, "message");
+      const db = openDatabase(path);
+      try {
+        expect(pragma(db, "journal_mode")).toBe("wal");
+        expect(db.prepare("SELECT id FROM probe").get()).toMatchObject({
+          id: 1,
+        });
+      } finally {
+        db.close();
+      }
+    } finally {
+      await done;
+    }
   });
 
   it("opens an in-memory database for tests", () => {
