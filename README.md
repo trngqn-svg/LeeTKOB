@@ -34,6 +34,7 @@ LeeTKOB/
 ├── .prettierignore            # Files Prettier skips (leetkob-eval/, package-lock.json)
 ├── AGENTS.md                  # Rules for coding assistants (CLAUDE.md imports it)
 ├── AI-LOG.md                  # Every use of an AI tool: asked, kept, changed, rejected
+├── ACCESS.md                  # Private marking instructions, included only in the submission ZIP
 ├── CLAUDE.md                  # Imports AGENTS.md for Claude Code
 ├── PA2.md                     # What was handed in for PA#2
 ├── PA3.md                     # What is handed in for PA#3: URL, accounts, video, CI, eval runs

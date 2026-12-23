@@ -18,9 +18,11 @@ On 23 December 2026, 10:27–10:29 UTC+7, three isolated Edge sessions exercised
 | Student 1 | `sub-a35ccc3d-6886-4171-bb81-4ccce57e72c6` | 03:27:15.114 | `1ef9e30f82780c6e08d8c928d9cda6a6` |
 | Student 2 | `sub-dcddcc9d-fa93-45be-acea-66d1d411e99b` | 03:27:23.594 | `962b8005bd80bfac531e40f16d1b9707` |
 
-The API and worker logs on the VM showed both submissions queued, claimed, checked and judged. The two recorded model costs totalled USD 0.008814 before credits. In [Grafana filtered to Student 2](https://epicstork454.grafana.net/d/leetkob-operations/leetkob-c2b7-judge-operations?from=1797996360000&to=1797996600000&var-submission=sub-dcddcc9d-fa93-45be-acea-66d1d411e99b), the log panel showed model completion and job completion. The Tempo trace matched the trace ID stored in SQLite. The full trace took 5.28 seconds. The worker span includes the sandbox, hard rule, model and storage spans.
+The API and worker logs on the VM showed both submissions queued, claimed, checked and judged. The two recorded model costs totalled USD 0.008814 before credits. In [Grafana filtered to Student 2](https://epicstork454.grafana.net/d/leetkob-operations/leetkob-c2b7-judge-operations?from=1797996360000&to=1797996600000&var-submission=sub-dcddcc9d-fa93-45be-acea-66d1d411e99b&var-traceId=962b8005bd80bfac531e40f16d1b9707), the log panel showed model completion and job completion. The Tempo trace matched the trace ID stored in SQLite. The full trace took 5.28 seconds. The worker span includes the sandbox, hard rule, model and storage spans.
 
 ![Seven spans across the API and worker](trace.jpg)
+
+We confirmed the Viewer role in an Edge InPrivate session. From the Student 2 row in **Submission traces**, we clicked the trace ID, chose **View trace on this dashboard** and inspected **model.call → Span attributes** without opening Explore.
 
 The model span showed Gemini Helium, 1,027 input tokens, 502 output tokens and USD 0.0053055. The model passed the vector requirement. The hard rule caught the sorting violation.
 
