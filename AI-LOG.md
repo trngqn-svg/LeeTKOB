@@ -618,3 +618,11 @@ Decision left for the team: review the proposed two-worker comparison before cha
 Tool: Codex. The user proposed a soft threshold and requested local implementation with deployment deferred until merge. The implementation keeps the existing USD 1.50 target and leaves USD 0.20 for calls in flight. The threshold is checked before each logical call, including after a configured delay. It cannot enforce a strict ceiling because separate workers can read the same committed spend.
 
 Verification: the new budget tests first failed on the missing helper. An integration test interleaves two workers so the first must include both the second worker's commit and its own pending cost. A separate test runs two Node processes against one SQLite file. The local suite passed 714 tests and skipped nine Docker sandbox cases. Compose and the dashboard were checked statically. No production change or second load test was made.
+
+## 2026-12-23 — SQLite startup before scaling workers
+
+Tool: Codex. After PR #67 merged, [main CI](https://github.com/trngqn-svg/LeeTKOB/actions/runs/51223357295) failed while two processes opened a fresh SQLite file. The team deferred deployment and the second burst until the fix merges.
+
+The new test reproduced the lock with a writer in a separate thread. Installing a busy timeout before switching to WAL blocked the writer's commit in the first attempt. The final change retries only SQLITE_BUSY outside the WAL statement for up to five seconds and closes the connection on failure. The original two-process claim test is unchanged.
+
+Verification: 715 tests passed locally, nine Docker sandbox cases skipped. Lint, typecheck and formatting passed. Ten isolated trials on Node 22.24.0 opened the database in WAL mode and read the committed row.
