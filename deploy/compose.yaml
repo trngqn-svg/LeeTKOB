@@ -68,8 +68,9 @@ services:
       retries: 3
       start_period: 20s
 
-  # Start the judge worker with `--profile worker`.
+  # Each replica uses its container hostname for a distinct queue owner.
   worker:
+    scale: ${WORKER_REPLICAS:-2}
     image: leetkob-app
     profiles:
       - worker
@@ -88,6 +89,7 @@ services:
       MODEL_TIMEOUT_MS: ${MODEL_TIMEOUT_MS:-}
       MODEL_DELAY_MS: ${MODEL_DELAY_MS:-}
       LAB_COST_CAP_USD: ${LAB_COST_CAP_USD:-}
+      LAB_COST_BUFFER_USD: ${LAB_COST_BUFFER_USD:-}
       SANDBOX_IMAGE: leetkob-sandbox
     # The Docker socket, to start the sandbox containers. It is root on the VM, so the
     # worker opens no port. It runs as the node user, in the group that owns the socket.

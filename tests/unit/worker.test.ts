@@ -533,7 +533,7 @@ describe("Q17 structured logs", () => {
       const address = receiver.address();
       if (!address || typeof address === "string") throw Error("Missing port");
       const url = "http://127.0.0.1:" + address.port;
-      const api = createTelemetry("api", url, db, 1.5)!;
+      const api = createTelemetry("api", url, db, 1.5, undefined, 1.3)!;
       const worker = createTelemetry("worker", url)!;
       await app.close();
       app = buildApp(
@@ -613,6 +613,7 @@ describe("Q17 structured logs", () => {
         expect.arrayContaining([1, 0]),
       );
       expect(readings("leetkob_lab_cap_usd")).toContain(1.5);
+      expect(readings("leetkob_lab_soft_cap_usd")).toContain(1.3);
       expect(readings("leetkob_slo_eligible")).toContain(0);
       expect(readings("leetkob_slo_on_time")).toContain(0);
       expect(metrics).not.toContain(id);

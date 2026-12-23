@@ -58,6 +58,7 @@ export function createTelemetry(
   db?: DatabaseSync,
   cap?: number,
   writeLog?: LogSink,
+  softCap = cap,
 ) {
   if (!endpoint) return;
   const resource = resourceFromAttributes({
@@ -115,6 +116,7 @@ export function createTelemetry(
     const age = meter.createObservableGauge("leetkob_queue_oldest_seconds");
     const spend = meter.createObservableGauge("leetkob_lab_spend_usd");
     const limit = meter.createObservableGauge("leetkob_lab_cap_usd");
+    const threshold = meter.createObservableGauge("leetkob_lab_soft_cap_usd");
     meter.addBatchObservableCallback(
       (result) => {
         const counts = readJudgeWindow(db, new Date());
@@ -154,9 +156,10 @@ LEFT JOIN submissions s ON s.lab_id=l.id LEFT JOIN model_calls mc ON mc.submissi
           const labels = { lab: String(row.id) };
           result.observe(spend, Number(row.spent), labels);
           result.observe(limit, cap, labels);
+          result.observe(threshold, softCap ?? cap, labels);
         }
       },
-      [depth, age, spend, limit, eligible, onTime],
+      [depth, age, spend, limit, threshold, eligible, onTime],
     );
   }
 

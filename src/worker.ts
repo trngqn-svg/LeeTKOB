@@ -97,7 +97,10 @@ export async function workOnce(deps: WorkerDeps): Promise<WorkResult> {
             statement: lab.statement,
             constraints: lab.constraints,
             sourceCode: job.sourceCode,
-            labSpentUsd: labSpentUsd(db, job.labId),
+            // Read on each semantic decision, including after another worker commits.
+            get labSpentUsd() {
+              return labSpentUsd(db, job.labId);
+            },
           })
         : [];
     logChecks(log, results);

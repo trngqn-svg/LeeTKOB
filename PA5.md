@@ -7,7 +7,7 @@ their tasks.
 ## Deploy and roll back
 
 The deployment is one VM in Azure Korea Central running `deploy/compose.yaml` (Caddy, the
-API, the judge worker, the SQLite file on the `data` volume). The full runbook is
+API, the judge workers, the SQLite file on the `data` volume). The full runbook is
 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md), sections 7.1 and 7.2. The student and TA pages are
 at [`/app/`](https://leetkob-hcmus.koreacentral.cloudapp.azure.com/app/), inside the Caddy
 image ([`docker/web/Dockerfile`](docker/web/Dockerfile)).
@@ -27,10 +27,12 @@ git fetch --tags && git checkout pa5 && sudo GIT_COMMIT="$(git rev-parse HEAD)" 
 ```
 
 It rebuilds the app image with the commit inside and the web image, restarts the API, the
-worker and Caddy, and
+workers and Caddy, and
 keeps the `data` volume. The API applies new migrations when it starts. Rebuild the
 sandbox image first (`sudo docker build --tag leetkob-sandbox docker/sandbox`) only when
 `docker/sandbox/` changed.
+
+The worker profile defaults to two replicas. Both use the same SQLite volume and derive distinct queue owners from their container hostnames. Keep `WORKER_ID` unset. Check both containers with `sudo docker ps --filter label=com.docker.compose.service=worker`. To restore one worker, set `WORKER_REPLICAS=1` in `/etc/leetkob/leetkob.env` and repeat the Compose up command for the deployed revision with the same observability overlay. Drain the queue first. See [the baseline](load/RESULT.md) for the original single-worker measurements.
 
 **Where each environment's configuration lives.** Nothing secret is in git.
 
@@ -40,7 +42,7 @@ sandbox image first (`sudo docker build --tag leetkob-sandbox docker/sandbox`) o
 | CI          | `.github/workflows/`; the real-model `checker` job reads the repository secrets.                                                                                                         | `LLM_API_KEY`, `LLM_MODEL` (repository secrets) |
 | A laptop    | `.env`, copied from [`.env.example`](.env.example), git-ignored.                                                                                                                         | Your own key, if any (`MODEL_OFF=1` needs none) |
 
-`LAB_COST_CAP_USD` sets the estimated model budget per lab for all models. The worker defaults to USD 1.50 when the variable is missing or empty. An explicit value in the VM environment file takes precedence through `deploy/compose.yaml`. A value of zero disables semantic calls. The worker checks spend before each call, so the last call can take the total over the cap.
+`LAB_COST_CAP_USD` sets the estimated model budget per lab for all models. The worker defaults to USD 1.50 when the variable is missing or empty. An explicit value in the VM environment file takes precedence through `deploy/compose.yaml`. A value of zero disables semantic calls. The worker stops new semantic checks at the budget minus `LAB_COST_BUFFER_USD` (default USD 0.20), floored at zero. With defaults the threshold is USD 1.30. Set the buffer to zero to use the full budget. Each decision includes committed lab costs plus the current job’s uncommitted calls. Concurrent jobs can still spend more than the buffer before they commit. This is an estimate, with no atomic reservation. Skipped checks produce `unsure` with reason `cost_cap`. Hard rules continue. Reimport the updated dashboard to compare spend, budget and `leetkob_lab_soft_cap_usd`.
 
 **Roll back to the previous release.** Take a backup of the database first
 (`docs/DEPLOYMENT.md`, section 7.2, step 7), then run the deploy command with the
@@ -232,7 +234,7 @@ The container reads one password from stdin. It needs no mounts, Docker socket, 
 4. Server p50 and p95 use nearest ranks of `finishedAt - createdAt` for judged submissions, in milliseconds. `clientObserved` includes network, retry and polling delays. `drainMs` spans the first creation through the last terminal result in this lab, or null if any observed job remains unfinished. Inspect missing rows alongside drain time. The runner reserves 15 seconds of the 15-minute limit to print partial results.
 5. The TA-only usage fields report persisted logical calls, distinct submissions reaching the model, estimated USD before credits and checks skipped at the lab cap. Retries inside one model call count once. A capped check can return unsure without a model call. These estimates cannot account for usage that the provider did not report.
 
-For a local client test use `npx vitest run tests/unit/load.test.ts`. It uses fixtures and never runs submitted code or calls a real model. The measured deployment run, screenshot, bottleneck and follow-up commit belong to Q21.
+For a local client test use `npx vitest run tests/unit/load.test.ts`. It uses fixtures and never runs submitted code or calls a real model. See the [Q21 production baseline](load/RESULT.md) for the runner output, dashboard and bottleneck analysis.
 
 ## Post-mortem
 

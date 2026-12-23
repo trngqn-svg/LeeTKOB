@@ -1,6 +1,12 @@
 // The worker queue: the statements of docs/ARCHITECTURE.md, section 4.1, and the crash
 // cases of section 4.2. Times are passed in, so every lease is exact.
 import type { DatabaseSync } from "node:sqlite";
+import { execFile } from "node:child_process";
+import { randomUUID } from "node:crypto";
+import { unlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
 import { beforeEach, describe, expect, it } from "vitest";
 import { openDatabase } from "../../src/db/connection.ts";
 import { migrate } from "../../src/db/migrate.ts";
@@ -157,6 +163,46 @@ describe("claimNext", () => {
     expect(claimNext(db, W2, T0)?.id).toBe("s2");
     expect(claimNext(db, W1, T0)).toBeNull();
   });
+
+  it("allows only one claimant across two Node processes sharing a SQLite file", async () => {
+    submit("s1", iso(-20));
+    const file = join(tmpdir(), "leetkob-" + randomUUID() + ".db");
+    db.prepare("VACUUM INTO ?").run(file);
+    const claim = async (workerId: string) => {
+      const { stdout } = await promisify(execFile)(
+        process.execPath,
+        [
+          "--import",
+          "tsx",
+          "--input-type=module",
+          "-e",
+          `
+          import {openDatabase} from "./src/db/connection.ts";
+          import {claimNext} from "./src/db/queue.ts";
+          const db = openDatabase(process.argv[1]);
+          const opts = {workerId:process.argv[2], leaseSeconds:60, maxAttempts:3};
+          console.log(claimNext(db, opts, new Date(process.argv[3]))?.id ?? "idle");
+          db.close();
+        `,
+          file,
+          workerId,
+          T0.toISOString(),
+        ],
+        { timeout: 10000 },
+      );
+      return stdout.trim();
+    };
+    try {
+      const results = await Promise.allSettled([claim("w1"), claim("w2")]);
+      const claims = results.map((r) => {
+        if (r.status === "rejected") throw r.reason;
+        return r.value;
+      });
+      expect(claims.sort()).toEqual(["idle", "s1"]);
+    } finally {
+      unlinkSync(file);
+    }
+  }, 15000);
 
   it("leaves a lease that has not run out alone", () => {
     submit("s1", iso(-20));

@@ -46,7 +46,9 @@ LeeTKOB/
 ├── load/
 │   ├── Dockerfile             # Standalone Node 22 client for the 80-student submission burst
 │   ├── .dockerignore          # Send only the runner to the Docker build
-│   └── run.ts                 # Authenticate, submit, reconcile and report over HTTP
+│   ├── run.ts                 # Authenticate, submit, reconcile and report over HTTP
+│   ├── RESULT.md              # Production burst results, timing and bottleneck analysis
+│   └── baseline-dashboard.jpg # Grafana during the one-worker production run
 ├── deploy/
 │   ├── compose.yaml           # The deployment: Caddy with the web pages, the API and the worker on the VM
 │   ├── compose.observability.yaml # Optional Grafana Cloud overlay (see PA5.md)
@@ -201,7 +203,7 @@ checks are required. Nobody pushes to `main` directly.
 - Every variable is listed, without values, in [`.env.example`](.env.example). Real values live only in `.env` (git-ignored) and in GitHub Actions secrets.
 - The model key never enters the judging sandbox, including its environment variables.
 - **Spending cap: US$0.** Provider: Google Gemini API, **free tier**. The key is created in Google AI Studio on a Google Cloud project with **no billing account linked**, so it cannot be charged. Requests above the free quota are refused (HTTP 429), not billed. If billing is ever enabled, set a budget and a quota cap first, then update this line.
-- CI and the production template use `LLM_MODEL=gemini-helium`. The worker reads its model from the VM environment. The lab cap uses [Helium standard pricing](https://ai.google.dev/gemini-api/docs/models/gemini-helium#pricing) of USD 1.50 per million input tokens and USD 7.50 per million output tokens before credits. At the default USD 1.50 cap, remaining semantic checks return `unsure` once the estimated spend reaches the cap.
+- CI and the production template use `LLM_MODEL=gemini-helium`. The worker reads its model from the VM environment. The lab cap uses [Helium standard pricing](https://ai.google.dev/gemini-api/docs/models/gemini-helium#pricing) of USD 1.50 per million input tokens and USD 7.50 per million output tokens before credits. The default USD 1.50 lab budget includes a USD 0.20 buffer for concurrent calls. At USD 1.30 remaining semantic checks return `unsure` with reason `cost_cap`.
 - On the free tier Google may use prompts to improve its products. We send only the lab statement, the constraints, and code with names and student IDs removed (brief §3).
 
 ## Constraint checker and evaluation
