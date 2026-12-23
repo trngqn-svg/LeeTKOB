@@ -1,6 +1,6 @@
 import type { DatabaseSync } from "node:sqlite";
 
-const deadlineMs = 60_000;
+export const deadlineMs = 300_000;
 const windowMs = 5 * 60_000;
 
 // A submission enters the denominator when its deadline passes, even when

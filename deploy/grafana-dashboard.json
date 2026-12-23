@@ -26,7 +26,7 @@
   "uid": "leetkob-operations",
   "tags": ["leetkob", "pa5"],
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "time": {
     "from": "now-30m",
     "to": "now"
@@ -37,6 +37,16 @@
       {
         "name": "submission",
         "label": "Submission ID",
+        "type": "textbox",
+        "query": "",
+        "current": {
+          "text": "",
+          "value": ""
+        }
+      },
+      {
+        "name": "traceId",
+        "label": "Trace ID",
         "type": "textbox",
         "query": "",
         "current": {
@@ -566,7 +576,7 @@
     },
     {
       "id": 12,
-      "title": "Submission traces · open a trace ID in Explore",
+      "title": "Submission traces · select a trace ID to view details below",
       "type": "table",
       "gridPos": {
         "x": 0,
@@ -583,7 +593,26 @@
           "unit": "short",
           "min": 0
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "/^trace ?id$/i"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "View trace on this dashboard",
+                    "url": "/d/leetkob-operations/leetkob-c2b7-judge-operations?${__url_time_range}&var-submission=${submission:percentencode}&var-traceId=${__value.raw}",
+                    "targetBlank": false
+                  }
+                ]
+              }
+            ]
+          }
+        ]
       },
       "options": {},
       "targets": [
@@ -597,6 +626,23 @@
           "query": "{ resource.service.name = \"leetkob-worker\" && span.submissionId =~ \".*${submission:regex}.*\" }",
           "tableType": "traces",
           "limit": 50
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Submission trace details · $traceId",
+      "description": "Select a trace in the table or paste its ID in Trace ID. Expand model.call and Span attributes to inspect model, tokens and cost.",
+      "type": "traces",
+      "gridPos": { "x": 0, "y": 56, "w": 24, "h": 20 },
+      "datasource": { "type": "tempo", "uid": "${DS_TEMPO}" },
+      "options": {},
+      "targets": [
+        {
+          "datasource": { "type": "tempo", "uid": "${DS_TEMPO}" },
+          "refId": "A",
+          "queryType": "traceql",
+          "query": "${traceId}"
         }
       ]
     }

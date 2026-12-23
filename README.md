@@ -34,6 +34,7 @@ LeeTKOB/
 ├── .prettierignore            # Files Prettier skips (leetkob-eval/, package-lock.json)
 ├── AGENTS.md                  # Rules for coding assistants (CLAUDE.md imports it)
 ├── AI-LOG.md                  # Every use of an AI tool: asked, kept, changed, rejected
+├── ACCESS.md                  # Private marking instructions, included only in the submission ZIP
 ├── CLAUDE.md                  # Imports AGENTS.md for Claude Code
 ├── PA2.md                     # What was handed in for PA#2
 ├── PA3.md                     # What is handed in for PA#3: URL, accounts, video, CI, eval runs
@@ -48,7 +49,8 @@ LeeTKOB/
 │   ├── .dockerignore          # Send only the runner to the Docker build
 │   ├── run.ts                 # Authenticate, submit, reconcile and report over HTTP
 │   ├── RESULT.md              # Production burst results, timing and bottleneck analysis
-│   └── baseline-dashboard.jpg # Grafana during the one-worker production run
+│   ├── baseline-dashboard.jpg # Grafana during the one-worker production run
+│   └── two-workers-dashboard.jpg # Grafana during the two-worker production run
 ├── deploy/
 │   ├── compose.yaml           # The deployment: Caddy with the web pages, the API and the worker on the VM
 │   ├── compose.observability.yaml # Optional Grafana Cloud overlay (see PA5.md)
@@ -65,6 +67,7 @@ LeeTKOB/
 │   ├── sandbox/Dockerfile     # The sandbox image: g++ and the non-root user 10001, nothing else
 │   └── web/Dockerfile         # The web image: builds web/ and puts it into Caddy at /app/
 ├── docs/
+│   ├── evidence/pa5-c2-c3/    # Production walkthrough results and Grafana trace screenshots
 │   ├── ARCHITECTURE.md        # The design: schema, queue state machine, pipeline, endpoints
 │   ├── DECISIONS.md           # Each architecture decision, why, and its trade-offs
 │   ├── LLM-WORKFLOW.md        # How we review assistant work, with examples and links to tests and CI

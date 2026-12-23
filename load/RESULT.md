@@ -10,7 +10,7 @@ The client ran in a separate container on the same 2-vCPU VM (3,855 MiB RAM) and
 
 Captured around 00:57 local time. Grafana shows sampled metrics across the deployment. The runner below uses timestamps from this lab for exact percentiles. Its first poll saw 79 queued and one running, before the first dashboard sample caught the burst.
 
-**The Q19 deadline was missed.** Only 12 of 80 submissions (15%) finished within 60 seconds, against a 95% target. The API logged `slo.window` with 80 eligible and 12 on time at 17:54:09.998 UTC. [Grafana rule history](https://epicstork454.grafana.net/alerting/grafana/aae8db24-8176-5470-80ac-feaf14de9732/view?tab=history) showed Pending at 00:55:10 and Alerting at 00:56:10 local time. The 15-minute load-test limit is a separate check.
+**The original 60-second Q19 deadline was missed.** Only 12 of 80 submissions (15%) finished within 60 seconds, against a 95% target. The API logged `slo.window` with 80 eligible and 12 on time at 17:54:09.998 UTC. [Grafana rule history](https://epicstork454.grafana.net/alerting/grafana/aae8db24-8176-5470-80ac-feaf14de9732/view?tab=history) showed Pending at 00:55:10 and Alerting at 00:56:10 local time. The 15-minute load-test limit is a separate check.
 
 At 01:01:10 Grafana returned to Normal (NoData). The API had logged zero eligible submissions at 00:59:10 local time. The burst had aged out of the window, so this transition gives no evidence of faster judging.
 
@@ -33,9 +33,37 @@ Queue wait and service use SQLite creation, start and finish times. The two comp
 
 ## Follow-up change
 
-The [two-worker change](https://github.com/trngqn-svg/LeeTKOB/commit/3b9a131) lets a second job run while the first waits for Gemini. The [budget buffer](https://github.com/trngqn-svg/LeeTKOB/commit/0a581cc) leaves USD 0.20 for outstanding calls. The measurements above are from one worker only. Deployment and a second run are pending. Compare queue wait, CPU, provider responses and spend on the same VM and workload. Even doubling throughput at the observed service time would fall short of the 76 completions needed in the first minute.
+The [two-worker change](https://github.com/trngqn-svg/LeeTKOB/commit/3b9a131) lets a second job run while the first waits for Gemini. The [budget buffer](https://github.com/trngqn-svg/LeeTKOB/commit/0a581cc) leaves USD 0.20 for outstanding calls. We also [fixed SQLite startup contention](https://github.com/trngqn-svg/LeeTKOB/pull/68) before deploying.
 
-## Runner output
+## Two-worker run on 23 December 2026 at 09:55 UTC+7
+
+After [main CI passed](https://github.com/trngqn-svg/LeeTKOB/actions/runs/51230910418), we deployed [3e4b1fc](https://github.com/trngqn-svg/LeeTKOB/commit/3e4b1fc1f42fa14534e9a43ffa2c0cff1d3c80a5) and repeated the same burst on the same VM with the same client, sandbox and model. Both runs met the 15-minute load requirement. Neither met the 95% objective within 60 seconds in effect during both runs.
+
+| Measure                       | One worker | Two workers |
+| ----------------------------- | ---------: | ----------: |
+| Judged exactly once           |      80/80 |       80/80 |
+| Drain time                    |  399.579 s |   245.298 s |
+| Median creation to result     |  201.034 s |   121.357 s |
+| p95 creation to result        |  379.662 s |   234.646 s |
+| Mean queue wait               |  199.027 s |   118.524 s |
+| Mean worker service           |    4.988 s |     6.067 s |
+| Mean sandbox time             |    2.139 s |     2.598 s |
+| Mean Gemini time              |    2.830 s |     3.442 s |
+| Completed within 60 s         |      12/80 |       19/80 |
+| Mean host CPU                 |     17.42% |      29.09% |
+| Estimated cost before credits | $0.4847985 |   $0.483027 |
+
+**Subsequent SLO revision.** After these runs we changed the deadline to 300 seconds, keeping the 95% target. The two-worker burst drained in 245.298 seconds, so all 80 results fell within the revised deadline. This is a retrospective comparison. The live alert used 60 seconds during both runs.
+
+Drain time fell by 38.6% and p95 fell by 38.2%. The two workers processed 41 and 39 jobs. SQLite recorded one attempt for each of the 80 students. Queueing still dominated. Both sandbox and model times increased, so throughput grew by 1.63×. One run per configuration cannot separate resource contention from provider variability.
+
+Across 51 five-second samples, peak CPU was 62.8% and minimum available RAM was 2,493 MiB. Worker logs showed 80 hard-rule passes, 80 model passes, 80 HTTP 200 responses and zero model retries. The USD 1.30 soft threshold was never reached. Neither worker restarted. After the run, SQLite quick_check and the API health check passed.
+
+![Grafana during the two-worker run showing queue depth falling while the oldest job waits longer](two-workers-dashboard.jpg)
+
+The dashboard shows deployment-wide samples and cumulative counters. The table uses lab-specific timestamps and worker events for submission and model measurements.
+
+## One-worker runner output
 
 ```json
 {
@@ -89,5 +117,62 @@ The [two-worker change](https://github.com/trngqn-svg/LeeTKOB/commit/3b9a131) le
     "p95Ms": 381997
   },
   "sampleSubmissionId": "sub-0237487b-5868-42da-985f-55459fbbe768"
+}
+```
+
+## Two-worker runner output
+
+```json
+{
+  "ok": true,
+  "baseUrl": "https://leetkob-hcmus.koreacentral.cloudapp.azure.com",
+  "commit": "3e4b1fc1f42fa14534e9a43ffa2c0cff1d3c80a5",
+  "labId": "lab-01a5ce3d-b053-44f7-baf1-d7b04d6924fd",
+  "startedAt": "2026-12-23T02:55:18.855Z",
+  "burstAt": "2026-12-23T02:55:22.420Z",
+  "elapsedMs": 248928,
+  "students": 80,
+  "sentWithinMs": 13,
+  "accepted": 80,
+  "notAccepted": 0,
+  "unmatched202": 0,
+  "submitStatuses": {
+    "202": 80
+  },
+  "httpStatuses": {
+    "200": 205,
+    "201": 1,
+    "202": 80
+  },
+  "http5xx": 0,
+  "retries429": 0,
+  "pollFailures": 0,
+  "snapshots": 123,
+  "created": 80,
+  "unexpected": 0,
+  "missing": 0,
+  "duplicates": 0,
+  "judged": 80,
+  "failed": 0,
+  "unfinished": 0,
+  "statuses": {
+    "judged": 80
+  },
+  "judgeResults": {
+    "accepted": 80
+  },
+  "p50Ms": 121357,
+  "p95Ms": 234646,
+  "arrivalSpanMs": 566,
+  "drainMs": 245298,
+  "modelSubmissions": 80,
+  "modelCalls": 80,
+  "costUsd": 0.483027,
+  "cappedChecks": 0,
+  "clientObserved": {
+    "p50Ms": 123022,
+    "p95Ms": 235330
+  },
+  "sampleSubmissionId": "sub-468ac903-3461-4732-9adb-3f3767049d8b"
 }
 ```

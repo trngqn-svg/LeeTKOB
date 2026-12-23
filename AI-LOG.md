@@ -626,3 +626,19 @@ Tool: Codex. After PR #67 merged, [main CI](https://github.com/trngqn-svg/LeeTKO
 The new test reproduced the lock with a writer in a separate thread. Installing a busy timeout before switching to WAL blocked the writer's commit in the first attempt. The final change retries only SQLITE_BUSY outside the WAL statement for up to five seconds and closes the connection on failure. The original two-process claim test is unchanged.
 
 Verification: 715 tests passed locally, nine Docker sandbox cases skipped. Lint, typecheck and formatting passed. Ten isolated trials on Node 22.24.0 opened the database in WAL mode and read the committed row.
+
+## 2026-12-23 — Q21 two-worker verification
+
+Tool: Codex. After PR #68 merged and main CI passed, the assistant backed up production, deployed 3e4b1fc and ran the same 80-student burst once. The interrupted browser interaction left the detached client running. No second burst was started.
+
+The [comparison](load/RESULT.md) uses SQLite attempts and timings, per-worker events, runner JSON and host samples. The workers judged 41 and 39 submissions. The load requirement passed and the 60-second SLO still failed. The run did not exercise the budget threshold.
+
+## 2026-12-23 — C3 trace access for dashboard viewers
+
+Tool: Codex. The Viewer session redirected to Home when opening Explore. The dashboard JSON now includes a Tempo trace panel and a Trace ID input. A table link carries the selected trace, submission and time range back to the dashboard.
+
+Local checks verified panel placement, the sample link parameters, the soft cap metric and formatting. The Viewer session could not overwrite the dashboard. After the owner signed in as Admin, the import succeeded with the original UID and three data sources. Selecting View trace on this dashboard showed seven spans across both services for the second C3 submission in 5.28 seconds. In a separate Edge InPrivate session, the profile showed Viewer. The same dashboard link opened the trace and exposed the Gemini model, token counts and cost under model.call without opening Explore.
+
+## 2026-12-23 — Q19 five-minute judge deadline
+
+Tool: Codex. The team requested 95% within 300 seconds after reviewing the two-worker burst. We kept the five-minute rolling window, one-minute pending period and original load results. The revised tests failed in three cases against the old implementation. After changing the deadline, 716 tests passed and 9 were skipped. Both promtool checks passed. The local [no-worker drill](docs/q19-local-drill.jsonl) fired with the updated summary. Deployment and the Grafana Cloud summary update remain separate release steps.

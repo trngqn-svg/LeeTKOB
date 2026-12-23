@@ -9,6 +9,7 @@ import { mkdtempSync, copyFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { deadlineMs } from "../src/slo.ts";
 import { buildApp } from "../src/app.ts";
 import { createStore } from "../src/store.ts";
 import { createTelemetry } from "../src/telemetry.ts";
@@ -101,7 +102,9 @@ try {
   if (result.statusCode !== 202)
     throw Error("Fixture submission failed: " + result.statusCode);
   // Deliberately leave the new row queued. No changes to worker settings or clocks.
-  for (let i = 0; i < 46; i++) {
+  // Allow for telemetry export, rule evaluation and the one-minute pending period.
+  const polls = Math.ceil((deadlineMs + 170_000) / 5000);
+  for (let i = 0; i < polls; i++) {
     await sleep(5000);
     checkProcesses();
     const response = await fetch(base + "/api/v1/alerts");
@@ -118,7 +121,7 @@ try {
       }),
     );
     if (alert.state === "firing") break;
-    if (i === 45) throw Error("Still pending");
+    if (i === polls - 1) throw Error("Still pending");
   }
   const history = await (
     await fetch(

@@ -20,7 +20,7 @@ tests:
               severity: warning
               service: leetkob
             exp_annotations:
-              summary: Fewer than 95% of submissions judged within 60 seconds
+              summary: Fewer than 95% of submissions judged within 300 seconds
               description: Check slo.window logs, queue age, worker availability and sandbox and model latency on the LeeTKOB dashboard.
       - eval_time: 2m
         alertname: LeeTKOBJudgeDeadline

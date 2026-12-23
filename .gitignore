@@ -5,6 +5,7 @@ dist/
 .env.*
 !.env.example
 marking.env
+ACCESS.md
 .claude/settings.local.json
 *.log
 data/
