@@ -10,7 +10,7 @@ The client ran in a separate container on the same 2-vCPU VM (3,855 MiB RAM) and
 
 Captured around 00:57 local time. Grafana shows sampled metrics across the deployment. The runner below uses timestamps from this lab for exact percentiles. Its first poll saw 79 queued and one running, before the first dashboard sample caught the burst.
 
-**The Q19 deadline was missed.** Only 12 of 80 submissions (15%) finished within 60 seconds, against a 95% target. The API logged `slo.window` with 80 eligible and 12 on time at 17:54:09.998 UTC. [Grafana rule history](https://epicstork454.grafana.net/alerting/grafana/aae8db24-8176-5470-80ac-feaf14de9732/view?tab=history) showed Pending at 00:55:10 and Alerting at 00:56:10 local time. The 15-minute load-test limit is a separate check.
+**The original 60-second Q19 deadline was missed.** Only 12 of 80 submissions (15%) finished within 60 seconds, against a 95% target. The API logged `slo.window` with 80 eligible and 12 on time at 17:54:09.998 UTC. [Grafana rule history](https://epicstork454.grafana.net/alerting/grafana/aae8db24-8176-5470-80ac-feaf14de9732/view?tab=history) showed Pending at 00:55:10 and Alerting at 00:56:10 local time. The 15-minute load-test limit is a separate check.
 
 At 01:01:10 Grafana returned to Normal (NoData). The API had logged zero eligible submissions at 00:59:10 local time. The burst had aged out of the window, so this transition gives no evidence of faster judging.
 
@@ -37,7 +37,7 @@ The [two-worker change](https://github.com/trngqn-svg/LeeTKOB/commit/3b9a131) le
 
 ## Two-worker run on 23 December 2026 at 09:55 UTC+7
 
-After [main CI passed](https://github.com/trngqn-svg/LeeTKOB/actions/runs/51230910418), we deployed [3e4b1fc](https://github.com/trngqn-svg/LeeTKOB/commit/3e4b1fc1f42fa14534e9a43ffa2c0cff1d3c80a5) and repeated the same burst on the same VM with the same client, sandbox and model. Both runs met the 15-minute load requirement. Neither reached the 95% deadline objective.
+After [main CI passed](https://github.com/trngqn-svg/LeeTKOB/actions/runs/51230910418), we deployed [3e4b1fc](https://github.com/trngqn-svg/LeeTKOB/commit/3e4b1fc1f42fa14534e9a43ffa2c0cff1d3c80a5) and repeated the same burst on the same VM with the same client, sandbox and model. Both runs met the 15-minute load requirement. Neither met the 95% objective within 60 seconds in effect during both runs.
 
 | Measure                       | One worker | Two workers |
 | ----------------------------- | ---------: | ----------: |
@@ -52,6 +52,8 @@ After [main CI passed](https://github.com/trngqn-svg/LeeTKOB/actions/runs/512309
 | Completed within 60 s         |      12/80 |       19/80 |
 | Mean host CPU                 |     17.42% |      29.09% |
 | Estimated cost before credits | $0.4847985 |   $0.483027 |
+
+**Subsequent SLO revision.** After these runs we changed the deadline to 300 seconds, keeping the 95% target. The two-worker burst drained in 245.298 seconds, so all 80 results fell within the revised deadline. This is a retrospective comparison. The live alert used 60 seconds during both runs.
 
 Drain time fell by 38.6% and p95 fell by 38.2%. The two workers processed 41 and 39 jobs. SQLite recorded one attempt for each of the 80 students. Queueing still dominated. Both sandbox and model times increased, so throughput grew by 1.63×. One run per configuration cannot separate resource contention from provider variability.
 

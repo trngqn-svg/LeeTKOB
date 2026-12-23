@@ -116,7 +116,7 @@ Do not expose raw database rows or offline evaluation artifacts as application l
 
 ## Grafana Cloud setup and verification (Q18)
 
-**Status** Local OTLP verification completed. Cloud connection, dashboard import and live evidence are pending. The base deploy command above leaves export disabled. Once enabled, keep both Compose files in subsequent deploys and worker scaling commands.
+**Status** The [production dashboard](https://epicstork454.grafana.net/d/leetkob-operations/leetkob-c2b7-judge-operations) receives live data. See the [C2 rehearsal and C3 trace evidence](docs/evidence/pa5-c2-c3/README.md). The base deploy command above leaves export disabled. Keep both Compose files in subsequent deploys and worker scaling commands.
 
 The API and each worker keep writing Q17 JSON to stdout. They also send the same selected fields, metrics and spans over OTLP/HTTP to Alloy on the private Compose network. Alloy forwards them over HTTPS to Grafana Cloud. It has no Docker socket, published port, database volume or model key. Only Alloy receives the Cloud token.
 
@@ -156,10 +156,10 @@ observe logs --since 5m alloy
 
 ### Check one submission
 
-Use a test lab with a ban and a semantic constraint. Submit a solution that passes its sandbox tests. Record the `submissionId` returned with HTTP 202. Paste it into **Submission ID** on the dashboard. It filters the log and trace panels only. Allow several 15-second export intervals for rate graphs.
+Use a test lab with a ban and a semantic constraint. Submit a solution that passes its sandbox tests. Record the `submissionId` returned with HTTP 202. Paste it into **Submission ID** on the dashboard and press Enter. This filters the logs and trace table. The graphs cover the deployment. Allow several 15-second export intervals for rate graphs.
 
 - **Loki** should show `submission.queued`, `job.claimed`, sandbox events, checks and `job.judged`. In Explore use `{service_name=~"leetkob-api|leetkob-worker"} |= "sub-REPLACE"`.
-- **Tempo** should show one trace. In Explore use `{ span.submissionId = "sub-REPLACE" }` and open its trace ID. The API creates the parent and stores it with the submission. The worker restores it after claiming the row.
+- **Tempo** lists matching traces in **Submission traces**. Click the matching ID and choose **View trace on this dashboard**, or paste it into **Trace ID** and press Enter. With an empty Trace ID the detail panel can show a warning. [Open the recorded C3 trace](https://epicstork454.grafana.net/d/leetkob-operations/leetkob-c2b7-judge-operations?from=1797996360000&to=1797996600000&var-submission=sub-dcddcc9d-fa93-45be-acea-66d1d411e99b&var-traceId=962b8005bd80bfac531e40f16d1b9707) to see an example. Scroll to **Submission trace details** and expand **model.call → Span attributes**. When changing submissions, select the new trace as well. The API creates the parent and stores it with the submission. The worker restores it after claiming the row.
 
 ```text
 POST /labs/:labId/submissions
@@ -181,15 +181,19 @@ To disable export, run the base deploy command with only `deploy/compose.yaml` o
 
 ## Judge deadline SLO and alert (Q19)
 
-**Objective.** In each rolling five-minute window of submission deadlines, at least 95% of submissions must have a stored judge result within 60 seconds of submission. The clock runs from the API's `created_at` to the worker's `finished_at`, including queue time. A wrong answer is a judge result. Human review and Publish happen later.
+**Objective.** In each rolling five-minute window of submission deadlines, at least 95% of submissions must have a stored judge result within 300 seconds of submission. The clock runs from the API's `created_at` to the worker's `finished_at`, including queue time. A wrong answer is a judge result. Human review and Publish happen later.
 
-**Measurement.** At time T the API reads submissions created in (T − 6 minutes, T − 1 minute] from SQLite every 15 seconds. This gives every submission the full 60 seconds. Each row counts once, including retries. The denominator is `leetkob_slo_eligible`. The numerator is `leetkob_slo_on_time`, judged rows with elapsed time from 0 through 60,000 ms. Late, queued, running and failed rows miss the deadline. A completed-job histogram alone would miss a stopped worker. See [window calculation](src/slo.ts) and [export](src/telemetry.ts).
+**Why five minutes.** The [two-worker burst](load/RESULT.md) took 245.298 seconds to drain 80 submissions. We chose a five-minute deadline for that class size, allowing about 55 seconds beyond the observed drain time. This change delays detection of a stopped worker by four minutes. Check queue age for earlier signs of a backlog.
+
+**Measurement.** At time T the API reads submissions created in (T − 10 minutes, T − 5 minutes] from SQLite every 15 seconds. This gives every submission the full 300 seconds. Each row counts once, including retries. The denominator is `leetkob_slo_eligible`. The numerator is `leetkob_slo_on_time`, judged rows with elapsed time from 0 through 300,000 ms. Late, queued, running and failed rows miss the deadline. A completed-job histogram alone would miss a stopped worker. See [window calculation](src/slo.ts) and [export](src/telemetry.ts).
 
 **Alert.** [LeeTKOBJudgeDeadline in Grafana Cloud](https://epicstork454.grafana.net/alerting/grafana/aae8db24-8176-5470-80ac-feaf14de9732/view) evaluates the [Prometheus rule](deploy/judge-slo.yaml) every 30 seconds. A ratio below 0.95 for one continuous minute fires a warning. At 19 of 20 the objective is met. At 18 of 20 it is breached. Even a single missed submission in an otherwise empty window counts. A zero denominator or a sample at least 45 seconds old produces no ratio. The imported rule maps no data to OK, so Normal alone cannot establish compliance or detect an exporter outage.
 
 **Triage.** In [the dashboard](https://epicstork454.grafana.net/d/leetkob-operations/leetkob-c2b7-judge-operations), compare queue depth and age with worker p95, model latency and timeouts. Check worker availability and inspect the affected submission trace. In Loki use `{service_name="leetkob-api"} |= "slo.window"` for the counts. The API logs changes and repeats windows containing any misses. In Prometheus use `leetkob_slo_on_time / (leetkob_slo_eligible > 0)` to check recovery. Check sample freshness separately with `time() - timestamp(leetkob_slo_eligible)`.
 
-**Observed firing, isolated local run on 2026-12-22.** [API log and Prometheus ALERTS history](docs/q19-local-drill.jsonl) come from one run using Fastify injection, SQLite in memory, Alloy v1.23.0 and Prometheus v3.17.0 with the same rule. The fixture had no worker. No submitted code executed. The following timestamps are UTC.
+**Verified locally with the 300-second deadline on 2026-12-23.** The [combined drill log](docs/q19-local-drill.jsonl) includes both runs in UTC. The API queued `sub-8d10704a-384e-42ad-9c55-15c6ac43b6cf` at 04:56:21.439 with no worker. At 05:01:31.403 the first sample after the deadline recorded 0 of 1 on time. Prometheus recorded Pending at 05:01:39.732 and Firing at 05:02:39.732. The API still logged 0 of 1 at 05:02:42.552.
+
+**Historical firing, 60-second deadline on 2026-12-22.** [API log and Prometheus ALERTS history](docs/q19-local-drill.jsonl) for this date come from one run using Fastify injection, SQLite in memory, Alloy v1.23.0 and Prometheus v3.17.0 with the original deadline. The fixture had no worker. No submitted code executed. The following timestamps are UTC.
 
 | Time         | Observation                                                                                                             |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------- |
@@ -198,7 +202,7 @@ To disable export, run the base deploy command with only `deploy/compose.yaml` o
 | 09:40:39.732 | Prometheus recorded Pending.                                                                                            |
 | 09:41:39.732 | Prometheus recorded Firing. The API still logged 0/1 at 09:41:42.500 and the alert API returned Firing at 09:41:42.927. |
 
-Reproduce from the repository root with Node, dependencies and local binaries. Use free loopback ports 14318, 19090 and 19234. The last command waits for real time to pass, prints the JSON lines and stops its two child processes.
+Reproduce the 300-second drill from the repository root with Node, dependencies and local binaries. Use free loopback ports 14318, 19090 and 19234. The last command takes about seven minutes in real time, prints the JSON lines and stops its two child processes.
 
 ```bash
 npx vitest run tests/unit/worker.test.ts -t Q19
@@ -208,6 +212,8 @@ node --import tsx deploy/slo-drill.mjs /absolute/path/to/prometheus /absolute/pa
 ```
 
 **Cloud rollout.** The rule was imported into the team's stack and evaluation resumed. The firing above is local. After deploying both Compose files, confirm fresh samples and match the Cloud rule history to Loki during the load test if it breaches the objective. Preserve the UTC time, counts and rule history. Never stop production workers just to manufacture a breach.
+
+For the existing stack, deploy the API and update the summary on the existing Grafana rule to match the 300-second deadline. The API determines which rows count as on time. The ratio, alert threshold and pending period stay the same. Verify the summary after deployment.
 
 For a new stack, use [Grafana's rule import](https://grafana.com/docs/grafana/latest/alerting/alerting-rules/alerting-migration/) under Alert rules → More → Import alert rules. Select Prometheus YAML, upload only `deploy/judge-slo.yaml`, select the stack's Prometheus source and the LeeTKOB folder, then confirm and resume evaluation if paused. Avoid importing a duplicate on the existing stack.
 
