@@ -10,12 +10,23 @@ import { createFakeModelClient } from "../../src/judge/model.ts";
 import {
   createPipeline,
   readPipelineConfig,
+  softCapUsd,
 } from "../../src/judge/pipeline.ts";
 import type { SandboxOutcome } from "../../src/judge/types.ts";
 import { createStore } from "../../src/store.ts";
 import { workOnce } from "../../src/worker.ts";
 
 describe("readPipelineConfig", () => {
+  it("reserves the buffer even when the budget is small or disabled", () => {
+    expect(softCapUsd(1.5, {})).toBe(1.3);
+    expect(softCapUsd(1.6, { LAB_COST_BUFFER_USD: "0.20" })).toBe(1.4);
+    expect(softCapUsd(1.5, { LAB_COST_BUFFER_USD: "0" })).toBe(1.5);
+    expect(softCapUsd(0.1, {})).toBe(0);
+    expect(softCapUsd(0, {})).toBe(0);
+    expect(() => softCapUsd(1.5, { LAB_COST_BUFFER_USD: "-1" })).toThrow(
+      "LAB_COST_BUFFER_USD",
+    );
+  });
   it("uses defaults when LLM_API_KEY and LLM_MODEL are set", () => {
     expect(
       readPipelineConfig({
@@ -487,6 +498,61 @@ describe("worker + real pipeline integration (SQLite)", () => {
       "sample",
       "unsure",
     ]);
+  });
+
+  it("refreshes committed spend after a second worker finishes during a call", async () => {
+    db.prepare(
+      "INSERT INTO lab_constraints (lab_id,code,text,kind,banned_names,deduction) VALUES (?, 'C3','Use recursion.','semantic','[]',1)",
+    ).run(labId);
+    await submitCode("int main() { return 0; }");
+    await submitCode("int main() { return 1; }");
+    const deps = {
+      db,
+      queue: QUEUE,
+      now: () => T0,
+      samplePass: () => false,
+      runInSandbox: async (): Promise<SandboxOutcome> => ({
+        result: "accepted",
+        tests: [],
+      }),
+    };
+    let calls = 0;
+    const pipeline = (costUsd: number, during?: () => Promise<void>) =>
+      createPipeline({
+        modelOff: false,
+        timeoutMs: 5000,
+        costCapUsd: softCapUsd(1.5, {}),
+        modelClient: createFakeModelClient(async () => {
+          const requestId = "call-" + ++calls;
+          if (requestId === "call-1") await during?.();
+          return {
+            text: '{"verdict":"pass","evidence":[]}',
+            requestId,
+            promptTokens: 10,
+            completionTokens: 1,
+            costUsd,
+          };
+        }),
+      });
+    // B commits 2 x 0.60 while A's first 0.10 is still in flight.
+    let other = "";
+    const first = pipeline(0.1, async () => {
+      other = await workOnce({
+        ...deps,
+        queue: { ...QUEUE, workerId: "w-other" },
+        judgeConstraints: pipeline(0.6),
+      });
+    });
+    expect(await workOnce({ ...deps, judgeConstraints: first })).toBe("judged");
+    expect(other).toBe("judged");
+    expect(calls).toBe(3);
+    expect(
+      db
+        .prepare(
+          "SELECT count(*) n FROM submissions WHERE attempts=1 AND status='judged'",
+        )
+        .get(),
+    ).toMatchObject({ n: 2 });
   });
 
   it("cost cap per lab: the worker passes the lab's spend, and the TA sees cost_cap in the review queue", async () => {
