@@ -518,7 +518,16 @@
           },
           "refId": "B",
           "expr": "max by (lab) (leetkob_lab_cap_usd)",
-          "legendFormat": "{{lab}} · cap"
+          "legendFormat": "{{lab}} · budget"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "refId": "C",
+          "expr": "max by (lab) (leetkob_lab_soft_cap_usd)",
+          "legendFormat": "{{lab}} · stop new calls"
         }
       ]
     },

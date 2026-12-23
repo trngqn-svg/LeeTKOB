@@ -45,12 +45,18 @@ function positiveInt(env: Env, name: string, fallback: number): number {
 function nonNegativeUsd(env: Env, name: string, fallback: number): number {
   const raw = env[name];
   if (!raw) return fallback;
-  if (!/^\d+(\.\d+)?$/.test(raw)) {
+  if (!/^\d+(\.\d+)?$/.test(raw) || !Number.isFinite(Number(raw))) {
     throw new Error(
       `${name} must be a number of US dollars, at least 0, not "${raw}".`,
     );
   }
   return Number(raw);
+}
+
+// Leave room for calls already in flight. A small budget fails closed.
+export function softCapUsd(budget: number, env: Env): number {
+  const buffer = nonNegativeUsd(env, "LAB_COST_BUFFER_USD", 0.2);
+  return Math.max(0, Number((budget - buffer).toFixed(9)));
 }
 
 /**
@@ -131,15 +137,13 @@ export function createPipeline(options: PipelineOptions): JudgeConstraints {
 
   const costCapUsd = options.costCapUsd ?? Infinity;
 
-  return async ({
-    statement,
-    constraints,
-    sourceCode,
-    jobTrace,
-    labSpentUsd = 0,
-  }) => {
+  return async (input) => {
+    const { statement, constraints, sourceCode, jobTrace } = input;
     const results: ConstraintResult[] = [];
-    let spentUsd = labSpentUsd;
+    // finishJob persists this submission's calls together, after all checks.
+    let pendingUsd = 0;
+    const atLimit = () =>
+      (input.labSpentUsd ?? 0) + pendingUsd >= costCapUsd - 1e-12;
 
     for (const constraint of constraints) {
       if (constraint.kind === "ban_list") {
@@ -172,7 +176,10 @@ export function createPipeline(options: PipelineOptions): JudgeConstraints {
         continue;
       }
 
-      if (spentUsd >= costCapUsd) {
+      if (delayMs > 0 && calledModelOnce && !atLimit()) {
+        await sleep(delayMs);
+      }
+      if (atLimit()) {
         results.push({
           constraintCode: constraint.code,
           verdict: "unsure",
@@ -184,9 +191,6 @@ export function createPipeline(options: PipelineOptions): JudgeConstraints {
         continue;
       }
 
-      if (delayMs > 0 && calledModelOnce) {
-        await sleep(delayMs);
-      }
       calledModelOnce = true;
 
       const call = jobTrace?.start("model.call");
@@ -199,7 +203,7 @@ export function createPipeline(options: PipelineOptions): JudgeConstraints {
         ...(options.now ? { now: options.now } : {}),
       });
       jobTrace?.check(call, result);
-      spentUsd += result.modelCall?.costUsd ?? 0;
+      pendingUsd += result.modelCall?.costUsd ?? 0;
       results.push(result);
     }
 
@@ -227,6 +231,6 @@ export function createPipelineFromEnv(env: Env): JudgeConstraints {
     modelClient,
     timeoutMs: config.timeoutMs,
     delayMs: config.delayMs,
-    costCapUsd: config.costCapUsd,
+    costCapUsd: softCapUsd(config.costCapUsd, env),
   });
 }

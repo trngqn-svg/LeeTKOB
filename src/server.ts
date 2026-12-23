@@ -1,4 +1,4 @@
-import { readPipelineConfig } from "./judge/pipeline.ts";
+import { readPipelineConfig, softCapUsd } from "./judge/pipeline.ts";
 import { createTelemetry } from "./telemetry.ts";
 import { stdoutLog, emit } from "./logging.ts";
 import { buildApp } from "./app.ts";
@@ -9,15 +9,17 @@ import { createStore } from "./store.ts";
 const db = openDatabase(process.env.DB_PATH || DEFAULT_DB_PATH);
 
 // The store only carries the clock now: every route reads the database.
+const budget = readPipelineConfig({
+  MODEL_OFF: "1",
+  LAB_COST_CAP_USD: process.env.LAB_COST_CAP_USD,
+}).costCapUsd;
 const telemetry = createTelemetry(
   "api",
   process.env.OTEL_EXPORTER_OTLP_ENDPOINT,
   db,
-  readPipelineConfig({
-    MODEL_OFF: "1",
-    LAB_COST_CAP_USD: process.env.LAB_COST_CAP_USD,
-  }).costCapUsd,
+  budget,
   stdoutLog,
+  softCapUsd(budget, process.env),
 );
 const app = buildApp(
   createStore({ users: [], labs: [] }),
