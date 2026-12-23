@@ -474,6 +474,18 @@ Changed: removed the citation of `ta_reviews.json`, which is not in the reposito
 Rejected: keeping A12 as a break. A grader who replays it after judging finishes would see an item, and the rubric marks a replay that disagrees with the report down. Re-running the attack: the target deployment did not answer on 2026-12-08 at 13:30 UTC.
 By hand: the user decided to record A12 as held.
 
+## PA5 evidence index
+
+The entries below record decisions as they happened. The December 23 deployment supersedes the earlier setup notes. Dates refer to Vietnam time unless a run specifies UTC.
+
+| Work                         | Evidence and decision                                                                                                                                                                                                                                                         |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Deployment and recovery      | [Version and rollback](PA5.md#deploy-and-roll-back), [SQLite startup failure](https://github.com/trngqn-svg/LeeTKOB/actions/runs/51223357295), [fix before scaling](https://github.com/trngqn-svg/LeeTKOB/pull/68) and [release verification](#pa5-production-release-check). |
+| Application                  | [Contracts, publication and appeals](https://github.com/trngqn-svg/LeeTKOB/blob/89365b9/AI-LOG.md#L575-L594) and [production walkthrough](docs/evidence/pa5-c2-c3/README.md).                                                                                                 |
+| Logs, dashboard and alert    | [Q17–Q19 decisions](https://github.com/trngqn-svg/LeeTKOB/blob/89365b9/AI-LOG.md#L516-L544), [Viewer trace](docs/evidence/pa5-c2-c3/README.md#c3-lookup) and [alert history](docs/q19-local-drill.jsonl).                                                                     |
+| Load script and worker count | [Q20 client decisions](https://github.com/trngqn-svg/LeeTKOB/blob/89365b9/AI-LOG.md#L565-L573), [Q21 measurements](load/RESULT.md) and [lab cost](#pa5-production-model-and-lab-cost).                                                                                        |
+| Post-mortem                  | [Correction of the assistant's run counts](https://github.com/trngqn-svg/LeeTKOB/blob/89365b9/AI-LOG.md#L596-L604) and [incident timeline](docs/postmortem/2026-12-02-gemini-quota.md).                                                                                       |
+
 > The next three entries were recorded on December 22 from the December 21 work, commit history and CI runs.
 
 ## 2026-12-21 — PA#5 C++ scope regression
@@ -641,4 +653,35 @@ Local checks verified panel placement, the sample link parameters, the soft cap 
 
 ## 2026-12-23 — Q19 five-minute judge deadline
 
-Tool: Codex. The team requested 95% within 300 seconds after reviewing the two-worker burst. We kept the five-minute rolling window, one-minute pending period and original load results. The revised tests failed in three cases against the old implementation. After changing the deadline, 716 tests passed and 9 were skipped. Both promtool checks passed. The local [no-worker drill](docs/q19-local-drill.jsonl) fired with the updated summary. Deployment and the Grafana Cloud summary update remain separate release steps.
+Tool: Codex. The team requested 95% within 300 seconds after reviewing the two-worker burst. We kept the five-minute rolling window, one-minute pending period and original load results. The revised tests failed in three cases against the old implementation. After changing the deadline, 716 tests passed and 9 were skipped. Both promtool checks passed. The local [no-worker drill](docs/q19-local-drill.jsonl) fired with the updated summary. We later deployed the API and updated the [Cloud alert summary](#pa5-production-release-check).
+
+## PA5 production release check
+
+23 December 2026 · Codex · [PR #69](https://github.com/trngqn-svg/LeeTKOB/pull/69)
+
+The team asked for a deployment after merge. We waited for [CI on the merge commit](https://github.com/trngqn-svg/LeeTKOB/actions/runs/51280233360), checked the queue was empty and verified a SQLite backup with all five submissions present at deployment time. The earlier load labs had already been cleared. We ran the new image without network access against an in-memory database before replacing the API and two workers. Caddy and Alloy stayed up.
+
+**Changed.** The team chose a 300-second deadline after reviewing the 245.298-second drain time. The initial local drill stopped polling after 230 seconds, before a submission could miss that deadline. [The revised drill](deploy/slo-drill.mjs) derives its wait from the API deadline. The [local log](docs/q19-local-drill.jsonl#L25-L47) records the first miss at 05:01:31 UTC and Prometheus firing at 05:02:39 UTC.
+
+**Rejected.** We kept the original 60-second failures in [both run reports](load/RESULT.md). Applying the new deadline to those timestamps would obscure why we added a worker. We also kept the alert based on eligible submissions so a stopped worker still counts against the objective.
+
+**Verified.** The isolated image counted a result at 300,000 ms as on time and one at 300,001 ms as late. After rollout, `/health`, `/app/` and [`/version`](https://leetkob-hcmus.koreacentral.cloudapp.azure.com/version) returned HTTP 200. The commit was `89365b9c811cc4ee8605181952e9cf7e4ce82ebc`. The [Grafana rule](https://epicstork454.grafana.net/alerting/grafana/aae8db24-8176-5470-80ac-feaf14de9732/view) still said 60 seconds after the API rollout. We edited the existing summary, reloaded it and confirmed 300 seconds. Its one-minute pending period stayed unchanged. The rule showed Normal at that check.
+
+## PA5 production model and lab cost
+
+23 December 2026 · Codex · Grafana Cloud and the load client
+
+Production used **`gemini-helium`**. The [model span](docs/evidence/pa5-c2-c3/model.jpg) records the model for one walkthrough request. To measure a whole lab, we selected the separate two-worker burst on `3e4b1fc` from 02:55:00 to 03:00:30 UTC.
+
+| Source                                                                                                                                                      | Observation for `lab-01a5ce3d-b053-44f7-baf1-d7b04d6924fd`                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| [Grafana spend panel](https://epicstork454.grafana.net/d/leetkob-operations/leetkob-c2b7-judge-operations?from=1797994500000&to=1797994830000&viewPanel=10) | The last value of `leetkob_lab_spend_usd` was **USD 0.483**. The panel showed USD 1.30 to stop new calls and USD 1.50 for the budget. |
+| [Recorded client output](load/RESULT.md#two-worker-runner-output)                                                                                           | 80 distinct students, 80 calls, zero capped checks and **USD 0.483027** before credits.                                               |
+
+**Changed.** We used the lab label and the original time range to check the rounded Grafana value against the saved run. The [API gauge](src/telemetry.ts#L149-L159) sums stored call costs across both workers. The client and Grafana read the same underlying records. The amount reflects usage at the configured rates before credits. Only a provider invoice could establish the cash charge.
+
+## PA5 self-assessment review
+
+23 December 2026 · Codex
+
+The team asked for a PA5 assessment. The assistant's preliminary estimate allowed 10/10 for deployment on the assumption that the final tag and both marking visits would succeed. Checking [the running version](https://leetkob-hcmus.koreacentral.cloudapp.azure.com/version) and the remote tags showed that the deployment was still a pre-tag build. We reduced the proposed deployment score to 9/10. All 57 [appeal tests](tests/contract/appeals.test.ts) passed locally. The [report](SELF_ASSESSMENT_REPORT.md) distinguishes the accepted-appeal contract test from the rejected appeal observed in the browser.
