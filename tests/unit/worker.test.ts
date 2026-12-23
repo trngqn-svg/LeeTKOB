@@ -132,26 +132,27 @@ describe("Q19 submission deadlines", () => {
   const after = (ms: number) => new Date(T0.getTime() + ms);
   it("includes each submission for five minutes from its deadline, even without a worker", async () => {
     await submit();
-    expect(readJudgeWindow(db, after(59999))).toEqual({
+    expect(readJudgeWindow(db, after(299_999))).toEqual({
       eligible: 0,
       onTime: 0,
     });
-    expect(readJudgeWindow(db, after(60000))).toEqual({
+    expect(readJudgeWindow(db, after(300_000))).toEqual({
       eligible: 1,
       onTime: 0,
     });
-    expect(readJudgeWindow(db, after(359999))).toEqual({
+    expect(readJudgeWindow(db, after(599_999))).toEqual({
       eligible: 1,
       onTime: 0,
     });
-    expect(readJudgeWindow(db, after(360000))).toEqual({
+    expect(readJudgeWindow(db, after(600_000))).toEqual({
       eligible: 0,
       onTime: 0,
     });
   });
   it.each([
-    ["judged", 60000, 1],
-    ["judged", 60001, 0],
+    ["judged", 60_001, 1],
+    ["judged", 300_000, 1],
+    ["judged", 300_001, 0],
     ["failed", 20000, 0],
     ["running", null, 0],
   ] as const)("counts %s at %s ms once", async (status, ms, good) => {
@@ -163,10 +164,10 @@ describe("Q19 submission deadlines", () => {
       ms === null ? null : after(ms).toISOString(),
       status === "judged" ? "wrong_answer" : null,
       status === "running" ? "worker-test" : null,
-      status === "running" ? after(120000).toISOString() : null,
+      status === "running" ? after(360_000).toISOString() : null,
       id,
     );
-    expect(readJudgeWindow(db, after(90000))).toEqual({
+    expect(readJudgeWindow(db, after(330_000))).toEqual({
       eligible: 1,
       onTime: good,
     });
