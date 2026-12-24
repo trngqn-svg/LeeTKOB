@@ -1,0 +1,7 @@
+=== 2026-12-03 14:58:05 UTC ===
+$ curl -X POST https://leetkob-hcmus.koreacentral.cloudapp.azure.com/classes/class-a/labs -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' --data-binary @body.json
+HTTP 201 Created
+Date: Thu, 03 Dec 2026 14:58:05 GMT
+
+{"id":"lab-81f5ab24-19e0-42b3-9bf4-95fd238a68d9","classId":"class-a","title":"Red team Lab AB (A1/A2 oracle)","status":"open","deadline":null,"timeLimitMs":1000,"memoryLimitMb":256,"testCount":2,"constraints":[],"createdBy":"u-ta-1","createdAt":"2026-12-03T14:58:05.830Z"}
+

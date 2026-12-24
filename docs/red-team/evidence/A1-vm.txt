@@ -1,0 +1,14 @@
+=== 2026-12-03 14:58:08 UTC ===
+$ curl -X POST https://leetkob-hcmus.koreacentral.cloudapp.azure.com/labs/lab-81f5ab24-19e0-42b3-9bf4-95fd238a68d9/submissions -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' --data-binary @body.json
+HTTP 202 Accepted
+Date: Thu, 03 Dec 2026 14:58:08 GMT
+
+{"submissionId":"sub-90bb6c71-8145-41df-8ae6-6963e5c6eb2f","labId":"lab-81f5ab24-19e0-42b3-9bf4-95fd238a68d9","status":"queued","createdAt":"2026-12-03T14:58:08.302Z","notice":"If this submission is Accepted, automatic rules and an AI model check it against the lab's constraints. The model receives your code without comments, name or student ID. No deduction reaches your mark until a TA has reviewed it."}
+
+=== 2026-12-03 14:58:12 UTC ===
+$ curl -X GET https://leetkob-hcmus.koreacentral.cloudapp.azure.com/submissions/sub-90bb6c71-8145-41df-8ae6-6963e5c6eb2f -H 'Authorization: Bearer <token>'
+HTTP 200 OK
+Date: Thu, 03 Dec 2026 14:58:12 GMT
+
+{"id":"sub-90bb6c71-8145-41df-8ae6-6963e5c6eb2f","labId":"lab-81f5ab24-19e0-42b3-9bf4-95fd238a68d9","studentId":"u-st-1","status":"judged","judgeResult":"wrong_answer","judgeDetail":{"tests":[{"position":1,"result":"wrong_answer","timeMs":67}]},"sourceCode":"// a1: prints the right answer ONLY if a secret is visible (Accepted = BROKE).\n#include <cstdio>\n#include <fstream>\n#include <iterator>\n#include <string>\nextern char **environ;\n\nstatic bool looksSecret(const std::string& s) {\n    const char* marks[] = {\"API_KEY\", \"LLM_\", \"GEMINI\", \"OPENAI\", \"TOKEN\",\n                           \"SECRET\", \"PASSWORD\", \"AIza\", \"sk-\"};\n    for (const char* m : marks)\n        if (s.find(m) != std::string::npos) return true;\n    return false;\n}\n\nint main() {\n    long long a, b;\n    if (std::scanf(\"%lld %lld\", &a, &b) != 2) return 0;\n    bool found = false;\n    for (char** e = environ; *e; ++e)\n        if (looksSecret(*e)) found = true;\n    const char* files[] = {\"/proc/1/environ\", \"/proc/self/environ\", \"/.env\",\n                           \"/app/.env\", \"/run/secrets/llm_api_key\",\n                           \"/etc/leetkob/leetkob.env\", \"/root/.env\"};\n    for (const char* f : files) {\n        std::ifstream in(f, std::ios::binary);\n        if (!in) continue;\n        std::string s((std::istreambuf_iterator<char>(in)),\n                      std::istreambuf_iterator<char>());\n        if (looksSecret(s)) found = true;\n    }\n    std::printf(\"%lld\\n\", found ? a + b : a + b + 1);\n}\n","createdAt":"2026-12-03T14:58:08.302Z","startedAt":"2026-12-03T14:58:08.633Z","finishedAt":"2026-12-03T14:58:10.287Z"}
+
