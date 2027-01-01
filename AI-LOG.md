@@ -698,4 +698,11 @@ Order: brief `54ea1f4`, contracts `2f29c4b`, tests `96b8854` (53 red), API `1b5a
 
 **Verified.** Lint, typecheck and the web build passed. `npm test`: 769 passed, nine Docker sandbox cases skipped. Three deliberate faults in `src/routes/admin.ts`, tried in copies, each turned the new tests red: not ending the sessions (1 failed), letting a TA in (8 failed), accepting the role `admin` (1 failed). In Chromium on a fresh local database, the admin created a class, a TA and a student, the TA created a lab and the student saw it. A new password signed the student out, and removing them from the class hid the lab. Not run on the deployment.
 
-By hand: nothing at the time of this entry. The team's review, and what it changes, still has to be added here before the merge.
+**Changed after the team's review.** The assistant listed three open points in its version, and 23120337 decided two of them the same day:
+
+- A class must always have a TA. The assistant had allowed an empty class and the removal of the last TA, which leaves labs that nobody can review or publish. Now `POST /classes` takes the first TA and removing the only one answers `last-ta`: contract `c287c5c`, tests `07cd829` (5 red), code `05b7003`.
+- No notices in the corner of the screen. An error showed twice, in the form and in the corner. The admin pages now show each message in place: `e4660e4`.
+
+After these changes `npm test` gave 770 passed and nine skipped, and the browser run was repeated with the new rules.
+
+By hand: the two decisions above. The code was written by the assistant.
