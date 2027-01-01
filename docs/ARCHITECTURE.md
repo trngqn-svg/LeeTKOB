@@ -582,25 +582,29 @@ The compile limit of 10 s, the source size of 64 KB and the default test limit o
 
 ### 6.2 Endpoints
 
-| Method and path                           | Who may call it                            | Purpose                                                                                               | Status              |
-| ----------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------- | ------------------- |
-| `GET /health`                             | Anyone                                     | Liveness probe.                                                                                       | built               |
-| `POST /auth/login`                        | Anyone                                     | Exchange an email and a password for a bearer token.                                                  | planned             |
-| `POST /users`                             | Admin                                      | Create an account.                                                                                    | later               |
-| `POST /classes`                           | Admin                                      | Create a class.                                                                                       | later               |
-| `PUT /classes/{classId}/members/{userId}` | Admin                                      | Put a TA or a student in a class.                                                                     | later               |
-| `POST /classes/{classId}/labs`            | TA of the class                            | Create a lab with its statement, tests and constraints. The deadline is optional.                     | planned             |
-| `GET /labs/{labId}`                       | TA or student of the class                 | Read the lab with its constraints and deductions. Only the TA gets the tests.                         | planned             |
-| `POST /labs/{labId}/submissions`          | Student of the class                       | Submit C++ source. Answers 202 with a queued submission, or 429 when the student submits too fast.    | planned             |
-| `GET /submissions/{submissionId}`         | The student who submitted, TA of the class | Status, judge result and per-test results. Never a verdict.                                           | planned             |
-| `GET /labs/{labId}/review-queue`          | TA of the class                            | Every verdict of the lab by submission, with evidence, the deduction and its review item if any.      | planned             |
-| `POST /review-items/{itemId}/decision`    | TA of the class                            | Decide one review item: pass or violation.                                                            | planned             |
-| `POST /labs/{labId}/publish`              | TA of the class                            | Publish the marks once every review is decided and no submission is waiting. Defined by its contract. | built, on a counter |
+| Method and path                              | Who may call it                            | Purpose                                                                                               | Status                                      |
+| -------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `GET /health`                                | Anyone                                     | Liveness probe.                                                                                       | built                                       |
+| `POST /auth/login`                           | Anyone                                     | Exchange an email and a password for a bearer token.                                                  | planned                                     |
+| `GET /users`                                 | Admin                                      | List every account with its classes.                                                                  | [contract](contract/list-users.md)          |
+| `POST /users`                                | Admin                                      | Create a TA or student account, never an admin.                                                       | [contract](contract/create-user.md)         |
+| `PUT /users/{userId}/password`               | Admin                                      | Set a new password and end the sessions of the account.                                               | [contract](contract/set-user-password.md)   |
+| `GET /classes`                               | Admin                                      | List every class.                                                                                     | [contract](contract/list-classes.md)        |
+| `POST /classes`                              | Admin                                      | Create a class.                                                                                       | [contract](contract/create-class.md)        |
+| `PUT /classes/{classId}/members/{userId}`    | Admin                                      | Put a TA or a student in a class.                                                                     | [contract](contract/add-class-member.md)    |
+| `DELETE /classes/{classId}/members/{userId}` | Admin                                      | Take a TA or a student out of a class. Their work stays.                                              | [contract](contract/remove-class-member.md) |
+| `POST /classes/{classId}/labs`               | TA of the class                            | Create a lab with its statement, tests and constraints. The deadline is optional.                     | planned                                     |
+| `GET /labs/{labId}`                          | TA or student of the class                 | Read the lab with its constraints and deductions. Only the TA gets the tests.                         | planned                                     |
+| `POST /labs/{labId}/submissions`             | Student of the class                       | Submit C++ source. Answers 202 with a queued submission, or 429 when the student submits too fast.    | planned                                     |
+| `GET /submissions/{submissionId}`            | The student who submitted, TA of the class | Status, judge result and per-test results. Never a verdict.                                           | planned                                     |
+| `GET /labs/{labId}/review-queue`             | TA of the class                            | Every verdict of the lab by submission, with evidence, the deduction and its review item if any.      | planned                                     |
+| `POST /review-items/{itemId}/decision`       | TA of the class                            | Decide one review item: pass or violation.                                                            | planned                                     |
+| `POST /labs/{labId}/publish`                 | TA of the class                            | Publish the marks once every review is decided and no submission is waiting. Defined by its contract. | built, on a counter                         |
 
 ### 6.3 Notes on the planned endpoints
 
 - `POST /auth/login`: body `email` and `password`. Answer 200 with `token`, `expiresAt` and the user. Only the SHA-256 of the token is stored. Wrong credentials give 401.
-- `POST /users` and `POST /classes`: admin only, later. In PA#3 the test accounts of `PA3.md` (one admin, two TAs in two classes, two students in the first TA's class) are created by a seed command. The rubric (criterion 1) only requires the lab to be created through the API, not the accounts.
+- The seven admin endpoints were specified on 2027-01-01 ([brief](briefs/admin-accounts.md)). Until then accounts and classes came only from the seed command, which still creates the test accounts of `PA3.md` and is the only source of an admin account.
 - `POST /classes/{classId}/labs`: body `title`, `statementMd`, an optional `deadline` (none by default), optional `timeLimitMs` (1000 to 5000, default 1000) and `memoryLimitMb` (64 to 512, default 256), a list of `tests` (`input`, `expectedOutput`) and a list of `constraints` (`text`, `deduction`). The answer lists each constraint with its `code`, its `kind` and its `bannedNames`, so the TA sees how the text was understood.
 - `POST /labs/{labId}/submissions`: body `sourceCode`. The answer is 202 with a `submissionId` and `status` `queued`. The request returns before judging; the student polls the submission. Code over the size limit (64 KB, FAQ-05) is refused with 413 and is not stored. A submission is also refused when the lab has a deadline that has passed, or when the lab is published. A student who has too many pending or recent submissions gets 429 and nothing is stored (section 6.6).
 - `GET /submissions/{submissionId}`: `status`, `judgeResult` and `judgeDetail`: the compiler message, or one entry per test with its result and time but never its input or output (FAQ-02). It never contains a verdict, evidence or a model answer.
@@ -638,22 +642,26 @@ The types that exist in `src/problems.ts`:
 | `reviews-pending`         | 409    | Reviews are still pending                    |
 | `internal`                | 500    | Internal server error                        |
 
-The contracts in `docs/contract/` name twelve more types, which are not in the code yet. Each is added to `src/problems.ts` with the endpoint that first uses it. The contract is the source of the title: the tests copy it from there.
+The contracts in `docs/contract/` name sixteen more types. Each is added to `src/problems.ts` with the endpoint that first uses it. The contract is the source of the title: the tests copy it from there.
 
-| Type                     | Status | Title                              | First used by                                      |
-| ------------------------ | ------ | ---------------------------------- | -------------------------------------------------- |
-| `invalid-credentials`    | 401    | Email or password is wrong         | `auth-login.md`                                    |
-| `role-not-allowed`       | 403    | Your role may not do this          | `create-lab.md` and every new endpoint             |
-| `class-not-found`        | 404    | Class not found                    | `create-lab.md`                                    |
-| `payload-too-large`      | 413    | Request body is too large          | `create-lab.md`, `submit.md`, `review-decision.md` |
-| `invalid-query`          | 400    | Query parameter is invalid         | `get-lab.md`, `review-queue.md`                    |
-| `lab-published`          | 409    | The lab is already published       | `submit.md`, `review-decision.md`                  |
-| `deadline-passed`        | 409    | The deadline has passed            | `submit.md`                                        |
-| `too-many-submissions`   | 429    | Too many submissions               | `submit.md`                                        |
-| `submission-not-found`   | 404    | Submission not found               | `get-submission.md`                                |
-| `review-item-not-found`  | 404    | Review item not found              | `review-decision.md`                               |
-| `review-already-decided` | 409    | The review item is already decided | `review-decision.md`                               |
-| `deadline-not-passed`    | 409    | The deadline has not passed yet    | `publish-lab.md`                                   |
+| Type                      | Status | Title                                 | First used by                                      |
+| ------------------------- | ------ | ------------------------------------- | -------------------------------------------------- |
+| `invalid-credentials`     | 401    | Email or password is wrong            | `auth-login.md`                                    |
+| `role-not-allowed`        | 403    | Your role may not do this             | `create-lab.md` and every new endpoint             |
+| `class-not-found`         | 404    | Class not found                       | `create-lab.md`                                    |
+| `payload-too-large`       | 413    | Request body is too large             | `create-lab.md`, `submit.md`, `review-decision.md` |
+| `invalid-query`           | 400    | Query parameter is invalid            | `get-lab.md`, `review-queue.md`                    |
+| `lab-published`           | 409    | The lab is already published          | `submit.md`, `review-decision.md`                  |
+| `deadline-passed`         | 409    | The deadline has passed               | `submit.md`                                        |
+| `too-many-submissions`    | 429    | Too many submissions                  | `submit.md`                                        |
+| `submission-not-found`    | 404    | Submission not found                  | `get-submission.md`                                |
+| `review-item-not-found`   | 404    | Review item not found                 | `review-decision.md`                               |
+| `review-already-decided`  | 409    | The review item is already decided    | `review-decision.md`                               |
+| `deadline-not-passed`     | 409    | The deadline has not passed yet       | `publish-lab.md`                                   |
+| `user-not-found`          | 404    | User not found                        | `set-user-password.md`                             |
+| `email-taken`             | 409    | This email already has an account     | `create-user.md`                                   |
+| `class-name-taken`        | 409    | A class with this name already exists | `create-class.md`                                  |
+| `admin-account-protected` | 409    | Admin accounts cannot be changed here | `set-user-password.md`                             |
 
 `forbidden-role` keeps its title and stays on Publish only. Every endpoint after it answers `role-not-allowed`, with a member `requiredRole` that names the role or roles the endpoint needs.
 
