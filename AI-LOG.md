@@ -685,3 +685,11 @@ Production used **`gemini-helium`**. The [model span](docs/evidence/pa5-c2-c3/mo
 23 December 2026 · Codex
 
 The team asked for a PA5 assessment. The assistant's preliminary estimate allowed 10/10 for deployment on the assumption that the final tag and both marking visits would succeed. Checking [the running version](https://leetkob-hcmus.koreacentral.cloudapp.azure.com/version) and the remote tags showed that the deployment was still a pre-tag build. We reduced the proposed deployment score to 9/10. All 57 [appeal tests](tests/contract/appeals.test.ts) passed locally. The [report](SELF_ASSESSMENT_REPORT.md) distinguishes the accepted-appeal contract test from the rejected appeal observed in the browser.
+
+## 2027-01-01 — A task we kept from the assistant: the real model key on the VM (done 2026-11-27)
+
+Tool: none.
+Task: 23120337 typed the real model key into the settings file `/etc/leetkob/leetkob.env` on the Korea Central VM.
+Why not the assistant: 23120337 did not want an LLM to have access to the file that holds the key. A key that reaches a prompt is out of our control, and `AGENTS.md` › Never forbids a secret in a prompt.
+What the assistant did instead: it wrote `deploy/leetkob.env.example`, which holds no real value (`a61c287`). `.claude/settings.json` also denies it reading `.env`.
+Recorded late: the work is in the "By hand" line of the entry "2026-11-27 — first real deployment, and moving the VM to Korea Central". This entry adds the reason. Claude Code drafted this text from the answer of 23120337.
