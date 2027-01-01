@@ -2,6 +2,8 @@ import { Route, Routes } from "react-router-dom";
 import { TopBar } from "./components/top-bar.tsx";
 import { useSession } from "./lib/session.tsx";
 import { LoginPage } from "./pages/login.tsx";
+import { AccountsPage } from "./pages/admin/accounts.tsx";
+import { ClassesPage } from "./pages/admin/classes.tsx";
 import { StudentLabPage } from "./pages/student/lab.tsx";
 import { StudentLabsPage } from "./pages/student/labs.tsx";
 import { SubmissionPage } from "./pages/submission.tsx";
@@ -25,7 +27,11 @@ export function App() {
       <main className="min-h-0 flex-1 overflow-y-auto">
         {/* The role only picks the pages. The API checks it again on every request. */}
         {user.role === "admin" ? (
-          <Message text="Tài khoản admin không có trang nào trong LeeTKOB: chỉ TA và sinh viên của lớp xem được lab." />
+          <Routes>
+            <Route index element={<AccountsPage />} />
+            <Route path="classes" element={<ClassesPage />} />
+            <Route path="*" element={<Message text="Không có trang này." />} />
+          </Routes>
         ) : (
           <Routes>
             {user.role === "ta" ? (

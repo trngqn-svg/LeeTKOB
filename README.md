@@ -142,7 +142,7 @@ LeeTKOB/
 │   │   ├── attacks.test.ts    # Runs each attack through the real sandbox and checks the result
 │   │   └── attacks/           # The nine attack submissions, one per sandbox minimum (brief section 5)
 │   └── unit/                  # Unit tests, one file per module of src/, and web-lib.test.ts for web/src/lib
-└── web/                       # The student and TA pages (React), an npm package of its own
+└── web/                       # The student, TA and admin pages (React), an npm package of its own
     ├── index.html             # The one page Vite builds from
     ├── package.json           # Scripts and dependencies of the pages (its own package-lock.json)
     ├── tsconfig.json          # TypeScript strict settings for the browser code
@@ -154,7 +154,7 @@ LeeTKOB/
         ├── components/        # What several pages share: top bar, code editor, judge result, appeals, Publish
         │   └── ui/            # Buttons, cards, fields, tables, tabs and dialogs in the shadcn/ui style
         ├── lib/               # No page here: API client, contract types, session, polling, evidence lines
-        └── pages/             # login.tsx, submission.tsx (result and appeals), student/ and ta/
+        └── pages/             # login.tsx, submission.tsx (result and appeals), student/, ta/ and admin/
 ```
 
 ## Checks

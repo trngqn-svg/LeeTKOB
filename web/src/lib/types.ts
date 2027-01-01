@@ -16,6 +16,19 @@ export interface User {
   role: Role;
 }
 
+/** An account as the admin sees it (docs/contract/list-users.md). */
+export interface Account extends User {
+  createdAt: string;
+  classes: ClassSummary[];
+}
+
+export interface NewAccount {
+  email: string;
+  displayName: string;
+  role: "ta" | "student";
+  password: string;
+}
+
 export interface LoginAnswer {
   token: string;
   tokenType: "Bearer";
