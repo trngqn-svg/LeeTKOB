@@ -58,6 +58,11 @@ review queue, then Publish. Read `docs/contract/` before touching an endpoint.
 - Never use `undefined` to mean "omit this" in a test helper with defaults. The
   destructuring default silently replaces it. Use `null`.
   (Why: AI-LOG 2026-11-08 — the "no body" test was sending a body.)
+- Never open the SQLite file except through `openDatabase` (`src/db/connection.ts`), and
+  never replace its retry around `PRAGMA journal_mode = WAL` with a `busy_timeout` set
+  first. Waiting inside the switch to WAL can block the other process's `COMMIT`.
+  (Why: AI-LOG 2026-12-23 — with two processes on a fresh file, CI on `main` failed with
+  "database is locked".)
 - Never add a Fastify JSON schema to a contracted route. Fastify validates before the
   handler, which would answer 422 before 401 and break the contract's order of checks.
 - Never push to `main`, force-push, or rewrite published history.
