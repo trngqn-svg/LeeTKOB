@@ -2,8 +2,8 @@
 
 Lists every account with its classes, for the admin page.
 
-Status: specified here first, from [`docs/briefs/admin-accounts.md`](../briefs/admin-accounts.md).
-The tests and the code follow in later commits.
+Status: built, from [`docs/briefs/admin-accounts.md`](../briefs/admin-accounts.md), tested in
+`tests/contract/admin-accounts.test.ts`.
 
 ## Who may call it
 

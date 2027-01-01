@@ -4,8 +4,8 @@ Lists every class, also one with no members. Who is in each class comes from
 [`list-users.md`](list-users.md). A TA or a student reads their own classes with
 [`get-my-classes.md`](get-my-classes.md).
 
-Status: specified here first, from [`docs/briefs/admin-accounts.md`](../briefs/admin-accounts.md).
-The tests and the code follow in later commits.
+Status: built, from [`docs/briefs/admin-accounts.md`](../briefs/admin-accounts.md), tested in
+`tests/contract/admin-accounts.test.ts`.
 
 ## Who may call it
 

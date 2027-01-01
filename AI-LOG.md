@@ -685,3 +685,17 @@ Production used **`gemini-helium`**. The [model span](docs/evidence/pa5-c2-c3/mo
 23 December 2026 · Codex
 
 The team asked for a PA5 assessment. The assistant's preliminary estimate allowed 10/10 for deployment on the assumption that the final tag and both marking visits would succeed. Checking [the running version](https://leetkob-hcmus.koreacentral.cloudapp.azure.com/version) and the remote tags showed that the deployment was still a pre-tag build. We reduced the proposed deployment score to 9/10. All 57 [appeal tests](tests/contract/appeals.test.ts) passed locally. The [report](SELF_ASSESSMENT_REPORT.md) distinguishes the accepted-appeal contract test from the rejected appeal observed in the browser.
+
+## 2027-01-01 — Admin pages for accounts and classes
+
+Tool: Claude Code (Opus).
+Asked for: 23120337 asked for an admin page for accounts and classes, and left the design to the assistant. The [brief](docs/briefs/admin-accounts.md) was written by the assistant from that request and committed first (`54ea1f4`), so `git diff 54ea1f4..feat/admin-accounts` is the whole change.
+Order: brief `54ea1f4`, contracts `2f29c4b`, tests `96b8854` (53 red), API `1b5ab13` (53 green), pages `0b53ea1`. No existing test was edited, and no migration or package was added.
+
+**Changed.** The plan in `docs/ARCHITECTURE.md` had three admin endpoints. The brief added four: the two lists the pages need, removing a member, and setting a password. Without the last one a mistyped password would lock that email for good, because nobody can change a password.
+
+**Rejected.** These are the assistant's own choices while writing the brief, for the team to confirm. Creating an admin from the web: an admin still comes only from the seed command, so a stolen admin session cannot make a second admin. Deleting an account: submissions and marks point at it. A class field in `POST /users`: the page makes a second call instead, and each endpoint does one thing.
+
+**Verified.** Lint, typecheck and the web build passed. `npm test`: 769 passed, nine Docker sandbox cases skipped. Three deliberate faults in `src/routes/admin.ts`, tried in copies, each turned the new tests red: not ending the sessions (1 failed), letting a TA in (8 failed), accepting the role `admin` (1 failed). In Chromium on a fresh local database, the admin created a class, a TA and a student, the TA created a lab and the student saw it. A new password signed the student out, and removing them from the class hid the lab. Not run on the deployment.
+
+By hand: nothing at the time of this entry. The team's review, and what it changes, still has to be added here before the merge.

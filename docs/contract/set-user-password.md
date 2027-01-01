@@ -2,8 +2,8 @@
 
 Sets a new password for a TA or a student who lost theirs, or whose first one was mistyped.
 
-Status: specified here first, from [`docs/briefs/admin-accounts.md`](../briefs/admin-accounts.md).
-The tests and the code follow in later commits.
+Status: built, from [`docs/briefs/admin-accounts.md`](../briefs/admin-accounts.md), tested in
+`tests/contract/admin-accounts.test.ts`.
 
 ## Who may call it
 
