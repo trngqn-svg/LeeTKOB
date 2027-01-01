@@ -45,7 +45,6 @@ const USER_RULES: Rules = {
   password,
 };
 const PASSWORD_RULES: Rules = { password };
-const CLASS_RULES: Rules = { name: trimmed(100) };
 
 /** Checks the whole body, so the answer names every wrong field at once. */
 function readBody(body: unknown, rules: Rules) {
@@ -120,9 +119,27 @@ export function registerAdmin(
   const addMember = db.prepare(
     "INSERT INTO class_members (class_id, user_id) VALUES (?, ?) ON CONFLICT DO NOTHING",
   );
+  const isOnlyTa = db.prepare(`
+    SELECT 1 FROM class_members
+     WHERE class_id = :classId AND user_id = :userId AND NOT EXISTS (
+       SELECT 1 FROM class_members m JOIN users u ON u.id = m.user_id
+        WHERE m.class_id = :classId AND m.user_id <> :userId AND u.role = 'ta')`);
   const removeMember = db.prepare(
     "DELETE FROM class_members WHERE class_id = ? AND user_id = ?",
   );
+
+  const classRules: Rules = {
+    name: trimmed(100),
+    taId: (value) => {
+      const user =
+        typeof value === "string"
+          ? (findUser.get(value) as UserRow | undefined)
+          : undefined;
+      return user?.role === "ta"
+        ? { value: user.id }
+        : "Required: the id of a TA account.";
+    },
+  };
 
   /** The checks every endpoint starts with. False when the problem is already sent. */
   function isAdmin(
@@ -266,13 +283,23 @@ export function registerAdmin(
   app.post("/classes", (request, reply) => {
     const instance = "/classes";
     if (!isAdmin(request, reply, instance)) return reply;
-    const { errors, values } = readBody(request.body, CLASS_RULES);
+    const { errors, values } = readBody(request.body, classRules);
     if (errors.length > 0) return invalid(reply, instance, errors);
 
     const id = `class-${randomUUID()}`;
     const name = values.name!;
     const createdAt = now().toISOString();
-    if (addClass.run(id, name, createdAt).changes === 0) {
+    let created = false;
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      created = addClass.run(id, name, createdAt).changes === 1;
+      if (created) addMember.run(id, values.taId!);
+      db.exec("COMMIT");
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
+    if (!created) {
       return sendProblem(
         reply,
         "class-name-taken",
@@ -310,6 +337,18 @@ export function registerAdmin(
         const user = findUser.get(userId) as UserRow | undefined;
         if (!user) return unknownUser(reply, instance);
         if (user.role === "admin") return adminProtected(reply, instance);
+        if (
+          method === "DELETE" &&
+          user.role === "ta" &&
+          isOnlyTa.get({ classId, userId })
+        ) {
+          return sendProblem(
+            reply,
+            "last-ta",
+            instance,
+            "Add another TA to the class first.",
+          );
+        }
         change.run(classId, userId);
         return sendUser(reply, userId);
       },

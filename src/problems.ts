@@ -59,6 +59,7 @@ export const PROBLEMS = {
     status: 409,
     title: "Admin accounts cannot be changed here",
   },
+  "last-ta": { status: 409, title: "A class needs at least one TA" },
   internal: { status: 500, title: "Internal server error" },
 } as const;
 
