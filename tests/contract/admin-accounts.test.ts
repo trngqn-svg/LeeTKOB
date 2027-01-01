@@ -25,6 +25,7 @@ const TITLES: Record<string, [number, string]> = {
   "email-taken": [409, "This email already has an account"],
   "class-name-taken": [409, "A class with this name already exists"],
   "admin-account-protected": [409, "Admin accounts cannot be changed here"],
+  "last-ta": [409, "A class needs at least one TA"],
 };
 
 const NEW_STUDENT = {
@@ -105,7 +106,7 @@ const ENDPOINTS: [Method, string, unknown][] = [
   ["POST", "/users", NEW_STUDENT],
   ["PUT", "/users/u-st-1/password", { password: NEW_PASSWORD }],
   ["GET", "/classes", null],
-  ["POST", "/classes", { name: "CQ2023/3" }],
+  ["POST", "/classes", { name: "CQ2023/3", taId: "u-ta-1" }],
   ["PUT", "/classes/class-b/members/u-st-1", null],
   ["DELETE", "/classes/class-a/members/u-st-1", null],
 ];
@@ -394,8 +395,11 @@ describe("PUT /users/{userId}/password", () => {
 });
 
 describe("GET /classes and POST /classes", () => {
-  it("creates an empty class and lists every class by name", async () => {
-    const res = await send("POST", "/classes", admin, { name: " Algorithms " });
+  it("creates a class with its first TA and lists every class by name", async () => {
+    const res = await send("POST", "/classes", admin, {
+      name: " Algorithms ",
+      taId: "u-ta-1",
+    });
     const created = expectOk(res, 201);
     expect(created).toEqual({
       id: expect.any(String),
@@ -403,6 +407,10 @@ describe("GET /classes and POST /classes", () => {
       createdAt: T0.toISOString(),
     });
     expect(res.headers.location).toBe(`/classes/${created.id}`);
+
+    const ta = await signIn("ta1@leetkob.example");
+    const labs = await send("GET", `/classes/${created.id}/labs`, ta);
+    expect(labs.statusCode).toBe(200);
 
     const { classes } = expectOk(await send("GET", "/classes", admin));
     expect(classes).toEqual([
@@ -423,25 +431,37 @@ describe("GET /classes and POST /classes", () => {
   it("409 for a name that is taken", async () => {
     const before = snapshot();
     expectProblem(
-      await send("POST", "/classes", admin, { name: " Class A " }),
+      await send("POST", "/classes", admin, {
+        name: " Class A ",
+        taId: "u-ta-2",
+      }),
       "class-name-taken",
       "/classes",
     );
     expect(snapshot()).toBe(before);
   });
 
-  it("422 for a wrong name or another field", async () => {
-    for (const [body, pointer] of [
-      [{}, "/name"],
-      [{ name: "  " }, "/name"],
-      [{ name: 7 }, "/name"],
-      [{ name: "x".repeat(101) }, "/name"],
-      [{ name: "Ok", id: "class-a" }, "/id"],
+  it("422 for a wrong name, a TA who is none, or another field", async () => {
+    const before = snapshot();
+    const taId = "u-ta-1";
+    for (const [body, ...wrong] of [
+      [{}, "/name", "/taId"],
+      [{ name: "  ", taId }, "/name"],
+      [{ name: 7, taId }, "/name"],
+      [{ name: "x".repeat(101), taId }, "/name"],
+      [{ name: "Ok", taId, id: "class-a" }, "/id"],
+      [{ name: "Ok" }, "/taId"],
+      [{ name: "Ok", taId: 7 }, "/taId"],
+      [{ name: "Ok", taId: "u-nobody" }, "/taId"],
+      [{ name: "Ok", taId: "u-st-1" }, "/taId"],
+      [{ name: "Ok", taId: "u-admin" }, "/taId"],
+      [{ name: "", taId: "u-st-1" }, "/name", "/taId"],
     ] as const) {
       const res = await send("POST", "/classes", admin, body);
       expectProblem(res, "validation-failed", "/classes");
-      expect(pointers(res)).toEqual([pointer]);
+      expect(pointers(res)).toEqual(wrong);
     }
+    expect(snapshot()).toBe(before);
   });
 });
 
@@ -502,6 +522,21 @@ describe("PUT and DELETE /classes/{classId}/members/{userId}", () => {
     expect(again.statusCode).toBe(404);
   });
 
+  it("never leaves a class without a TA", async () => {
+    const only = "/classes/class-a/members/u-ta-1";
+    const before = snapshot();
+    expectProblem(await send("DELETE", only, admin), "last-ta", only);
+    expect(snapshot()).toBe(before);
+
+    // A TA who is not in the class is not its only TA: the answer stays a success.
+    expectOk(await send("DELETE", "/classes/class-a/members/u-ta-2", admin));
+
+    expectOk(await send("PUT", "/classes/class-a/members/u-ta-2", admin));
+    expectOk(await send("DELETE", only, admin));
+    const last = "/classes/class-a/members/u-ta-2";
+    expectProblem(await send("DELETE", last, admin), "last-ta", last);
+  });
+
   it.each(["PUT", "DELETE"] as const)(
     "%s: 404 for the class, then the account, and 409 for an admin",
     async (method) => {
@@ -519,15 +554,14 @@ describe("PUT and DELETE /classes/{classId}/members/{userId}", () => {
 });
 
 it("an admin still cannot read labs, and a new TA can create one", async () => {
-  const { id: classId } = expectOk(
-    await send("POST", "/classes", admin, { name: "CQ2023/3" }),
-    201,
-  );
   const { id: userId } = expectOk(
     await send("POST", "/users", admin, { ...NEW_STUDENT, role: "ta" }),
     201,
   );
-  expectOk(await send("PUT", `/classes/${classId}/members/${userId}`, admin));
+  const { id: classId } = expectOk(
+    await send("POST", "/classes", admin, { name: "CQ2023/3", taId: userId }),
+    201,
+  );
 
   const url = `/classes/${classId}/labs`;
   const ta = await signIn(NEW_STUDENT.email, NEW_PASSWORD);
