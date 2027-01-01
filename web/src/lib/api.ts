@@ -189,8 +189,8 @@ export function createApi(session: Session, fetcher: typeof fetch = fetch) {
     allClasses: async (signal?: AbortSignal) =>
       (await call<{ classes: ClassSummary[] }>("GET", "/classes", { signal }))
         .classes,
-    createClass: (name: string) =>
-      call<ClassSummary>("POST", "/classes", { body: { name } }),
+    createClass: (name: string, taId: string) =>
+      call<ClassSummary>("POST", "/classes", { body: { name, taId } }),
     addMember: (classId: string, userId: string) =>
       call<Account>("PUT", `/classes/${id(classId)}/members/${id(userId)}`),
     removeMember: (classId: string, userId: string) =>

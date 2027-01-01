@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { toast } from "sonner";
-import { Pending, Problem, toastProblem } from "../../components/problem.tsx";
+import { Pending, Problem, asApiError } from "../../components/problem.tsx";
 import { ROLES } from "../../components/top-bar.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { Card, CardTitle } from "../../components/ui/card.tsx";
@@ -12,7 +11,7 @@ import {
 import { Field, Input, Select } from "../../components/ui/field.tsx";
 import { Pill } from "../../components/ui/pill.tsx";
 import { Table, Td, Th, Tr } from "../../components/ui/table.tsx";
-import { ApiError } from "../../lib/api.ts";
+import type { ApiError } from "../../lib/api.ts";
 import { shortDate } from "../../lib/format.ts";
 import { useSession } from "../../lib/session.tsx";
 import type { Account, ClassSummary } from "../../lib/types.ts";
@@ -54,11 +53,13 @@ function CreateAccount({
   const [classId, setClassId] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<ApiError | null>(null);
+  const [done, setDone] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function create() {
     setBusy(true);
     setError(null);
+    setDone("");
     try {
       const account = await api.createAccount({
         email,
@@ -66,19 +67,20 @@ function CreateAccount({
         role,
         password,
       });
-      toast.success(`Đã tạo tài khoản ${account.email}.`);
+      setDone(`Đã tạo tài khoản ${account.email}.`);
       // The role and the class stay: the next account is often for the same class.
       setEmail("");
       setDisplayName("");
       setPassword("");
       // A second call. If it fails the account exists, and its row shows no class.
       if (classId !== "") {
-        await api.addMember(classId, account.id).catch(toastProblem);
+        await api
+          .addMember(classId, account.id)
+          .catch((thrown: unknown) => setError(asApiError(thrown)));
       }
       onCreated();
     } catch (thrown) {
-      toastProblem(thrown);
-      if (thrown instanceof ApiError) setError(thrown);
+      setError(asApiError(thrown));
     }
     setBusy(false);
   }
@@ -143,6 +145,11 @@ function CreateAccount({
             </Button>
           </div>
         </div>
+        {done && (
+          <p role="status" className="text-ok">
+            {done}
+          </p>
+        )}
         {error && <Problem error={error} />}
       </form>
     </Card>
@@ -152,22 +159,25 @@ function CreateAccount({
 function SetPassword({
   account,
   onClose,
+  onSaved,
 }: {
   account: Account;
   onClose: () => void;
+  onSaved: () => void;
 }) {
   const { api } = useSession();
   const [password, setPassword] = useState("");
+  const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function save() {
     setBusy(true);
+    setError(null);
     try {
       await api.setPassword(account.id, password);
-      toast.success(`Đã đặt lại mật khẩu của ${account.email}.`);
-      onClose();
+      onSaved();
     } catch (thrown) {
-      toastProblem(thrown);
+      setError(asApiError(thrown));
       setBusy(false);
     }
   }
@@ -186,6 +196,7 @@ function SetPassword({
           }}
         >
           <PasswordField value={password} onChange={setPassword} />
+          {error && <Problem error={error} />}
           <div className="flex justify-end gap-2">
             <DialogClose asChild>
               <Button variant="outline">Hủy</Button>
@@ -214,6 +225,7 @@ export function AccountsPage() {
   );
   const [search, setSearch] = useState("");
   const [changing, setChanging] = useState<Account | null>(null);
+  const [saved, setSaved] = useState("");
   if (!data) return <Pending error={error} />;
 
   const wanted = search.trim().toLowerCase();
@@ -242,6 +254,11 @@ export function AccountsPage() {
             onChange={(event) => setSearch(event.target.value)}
           />
         </CardTitle>
+        {saved && (
+          <p role="status" className="border-b px-4 py-2.5 text-ok">
+            {saved}
+          </p>
+        )}
         <Table>
           <thead>
             <tr>
@@ -272,7 +289,10 @@ export function AccountsPage() {
                     <Button
                       variant="ghost"
                       aria-label={`Đặt lại mật khẩu của ${account.email}`}
-                      onClick={() => setChanging(account)}
+                      onClick={() => {
+                        setSaved("");
+                        setChanging(account);
+                      }}
                     >
                       Đặt lại mật khẩu
                     </Button>
@@ -293,6 +313,10 @@ export function AccountsPage() {
           key={changing.id}
           account={changing}
           onClose={() => setChanging(null)}
+          onSaved={() => {
+            setSaved(`Đã đặt lại mật khẩu của ${changing.email}.`);
+            setChanging(null);
+          }}
         />
       )}
     </div>

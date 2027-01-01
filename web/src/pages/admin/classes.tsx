@@ -1,30 +1,39 @@
 import { useState } from "react";
-import { toast } from "sonner";
-import { Pending, toastProblem } from "../../components/problem.tsx";
+import { asApiError, Pending, Problem } from "../../components/problem.tsx";
 import { ROLES } from "../../components/top-bar.tsx";
 import { Button } from "../../components/ui/button.tsx";
 import { Card, CardTitle } from "../../components/ui/card.tsx";
 import { Field, Input, Select } from "../../components/ui/field.tsx";
 import { Pill } from "../../components/ui/pill.tsx";
 import { Table, Td, Tr } from "../../components/ui/table.tsx";
+import type { ApiError } from "../../lib/api.ts";
 import { useSession } from "../../lib/session.tsx";
 import type { Account, ClassSummary } from "../../lib/types.ts";
 import { useResource } from "../../lib/use-resource.ts";
 
-function CreateClass({ onCreated }: { onCreated: () => void }) {
+function CreateClass({
+  tas,
+  onCreated,
+}: {
+  tas: Account[];
+  onCreated: () => void;
+}) {
   const { api } = useSession();
   const [name, setName] = useState("");
+  const [taId, setTaId] = useState("");
+  const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
 
   async function create() {
     setBusy(true);
+    setError(null);
     try {
-      const group = await api.createClass(name);
-      toast.success(`Đã tạo lớp ${group.name}.`);
+      await api.createClass(name, taId);
       setName("");
+      setTaId("");
       onCreated();
     } catch (thrown) {
-      toastProblem(thrown);
+      setError(asApiError(thrown));
     }
     setBusy(false);
   }
@@ -32,23 +41,40 @@ function CreateClass({ onCreated }: { onCreated: () => void }) {
   return (
     <Card>
       <form
-        className="flex items-end gap-3 p-4"
+        className="space-y-4 p-4"
         onSubmit={(event) => {
           event.preventDefault();
           void create();
         }}
       >
-        <Field label="Tên lớp mới" className="flex-1">
-          <Input
-            required
-            maxLength={100}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </Field>
-        <Button type="submit" variant="accent" disabled={busy}>
-          {busy ? "Đang tạo…" : "Tạo lớp"}
-        </Button>
+        <div className="flex flex-wrap items-end gap-3">
+          <Field label="Tên lớp mới" className="min-w-48 flex-1">
+            <Input
+              required
+              maxLength={100}
+              value={name}
+              onChange={(event) => setName(event.target.value)}
+            />
+          </Field>
+          <Field label="TA phụ trách" className="min-w-48 flex-1">
+            <Select
+              required
+              value={taId}
+              onChange={(event) => setTaId(event.target.value)}
+            >
+              <option value="">Chọn TA</option>
+              {tas.map((ta) => (
+                <option key={ta.id} value={ta.id}>
+                  {ta.email} – {ta.displayName}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Button type="submit" variant="accent" disabled={busy}>
+            {busy ? "Đang tạo…" : "Tạo lớp"}
+          </Button>
+        </div>
+        {error && <Problem error={error} />}
       </form>
     </Card>
   );
@@ -65,6 +91,7 @@ function ClassCard({
 }) {
   const { api } = useSession();
   const [userId, setUserId] = useState("");
+  const [error, setError] = useState<ApiError | null>(null);
   const [busy, setBusy] = useState(false);
   const isIn = (account: Account) =>
     account.classes.some((other) => other.id === group.id);
@@ -77,15 +104,15 @@ function ClassCard({
   );
   const tas = members.filter((account) => account.role === "ta").length;
 
-  async function change(run: () => Promise<Account>, done: string) {
+  async function change(run: () => Promise<Account>) {
     setBusy(true);
+    setError(null);
     try {
-      const account = await run();
-      toast.success(`${done}: ${account.email}.`);
+      await run();
       setUserId("");
       onChanged();
     } catch (thrown) {
-      toastProblem(thrown);
+      setError(asApiError(thrown));
     }
     setBusy(false);
   }
@@ -102,10 +129,7 @@ function ClassCard({
         className="flex items-end gap-3 p-4"
         onSubmit={(event) => {
           event.preventDefault();
-          void change(
-            () => api.addMember(group.id, userId),
-            `Đã thêm vào ${group.name}`,
-          );
+          void change(() => api.addMember(group.id, userId));
         }}
       >
         <Field label="Thêm TA hoặc sinh viên" className="flex-1">
@@ -126,6 +150,7 @@ function ClassCard({
           Thêm
         </Button>
       </form>
+      {error && <Problem error={error} className="mx-4 mb-4" />}
       {members.length === 0 ? (
         <p className="border-t p-4 text-muted">Lớp chưa có ai.</p>
       ) : (
@@ -145,11 +170,15 @@ function ClassCard({
                     <Button
                       variant="ghost"
                       aria-label={`Đưa ${account.email} ra khỏi ${group.name}`}
-                      disabled={busy}
+                      disabled={busy || (tas === 1 && account.role === "ta")}
+                      title={
+                        tas === 1 && account.role === "ta"
+                          ? "Lớp phải có ít nhất một TA. Hãy thêm TA khác trước."
+                          : undefined
+                      }
                       onClick={() =>
-                        void change(
-                          () => api.removeMember(group.id, account.id),
-                          `Đã đưa ra khỏi ${group.name}`,
+                        void change(() =>
+                          api.removeMember(group.id, account.id),
                         )
                       }
                     >
@@ -185,10 +214,14 @@ export function ClassesPage() {
         <h1 className="text-2xl font-bold">Lớp</h1>
         <p className="mt-1 text-muted">
           Đưa một người ra khỏi lớp không xóa tài khoản, bài nộp hay điểm của
-          họ. Thêm lại là họ vào được như cũ.
+          họ. Thêm lại là họ vào được như cũ. Lớp nào cũng phải có ít nhất một
+          TA.
         </p>
       </div>
-      <CreateClass onCreated={reload} />
+      <CreateClass
+        tas={data.accounts.filter((account) => account.role === "ta")}
+        onCreated={reload}
+      />
       {data.classes.map((group) => (
         <ClassCard
           key={group.id}
