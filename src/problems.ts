@@ -49,6 +49,16 @@ export const PROBLEMS = {
     status: 409,
     title: "The appeal is already decided",
   },
+  "user-not-found": { status: 404, title: "User not found" },
+  "email-taken": { status: 409, title: "This email already has an account" },
+  "class-name-taken": {
+    status: 409,
+    title: "A class with this name already exists",
+  },
+  "admin-account-protected": {
+    status: 409,
+    title: "Admin accounts cannot be changed here",
+  },
   internal: { status: 500, title: "Internal server error" },
 } as const;
 

@@ -134,7 +134,8 @@ LeeTKOB/
 │       ├── submissions.ts     # Submit, GET /submissions/{submissionId}, and the submissions of a lab
 │       ├── review.ts          # The review queue and the TA's decision
 │       ├── publish.ts         # POST /labs/{labId}/publish
-│       └── appeals.ts         # Appeal a deduction, the appeals of a lab, and the TA's decision
+│       ├── appeals.ts         # Appeal a deduction, the appeals of a lab, and the TA's decision
+│       └── admin.ts           # Accounts, classes and who is in them, for the admin
 ├── tests/
 │   ├── contract/              # One test file per contract, values copied from docs/contract/
 │   ├── sandbox/               # The sandbox tests; they run only with SANDBOX_TESTS=1 and Docker
