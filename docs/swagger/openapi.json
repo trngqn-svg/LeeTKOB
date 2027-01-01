@@ -2342,18 +2342,23 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["name"],
+                "required": ["name", "taId"],
                 "additionalProperties": false,
                 "properties": {
                   "name": {
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 100
+                  },
+                  "taId": {
+                    "type": "string",
+                    "description": "The id of a TA account."
                   }
                 }
               },
               "example": {
-                "name": "CQ2023/3"
+                "name": "CQ2023/3",
+                "taId": "u-7c21"
               }
             }
           }
@@ -2603,7 +2608,7 @@
             }
           },
           "409": {
-            "description": "The account in the path is an admin (`https://leetkob.example/problems/admin-account-protected` — `Admin accounts cannot be changed here`)",
+            "description": "The account in the path is an admin (`https://leetkob.example/problems/admin-account-protected` — `Admin accounts cannot be changed here`); or The account is the only TA of the class (`https://leetkob.example/problems/last-ta` — `A class needs at least one TA`)",
             "content": {
               "application/problem+json": {
                 "schema": {

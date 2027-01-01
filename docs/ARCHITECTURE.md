@@ -590,7 +590,7 @@ The compile limit of 10 s, the source size of 64 KB and the default test limit o
 | `POST /users`                                | Admin                                      | Create a TA or student account, never an admin.                                                       | [contract](contract/create-user.md)         |
 | `PUT /users/{userId}/password`               | Admin                                      | Set a new password and end the sessions of the account.                                               | [contract](contract/set-user-password.md)   |
 | `GET /classes`                               | Admin                                      | List every class.                                                                                     | [contract](contract/list-classes.md)        |
-| `POST /classes`                              | Admin                                      | Create a class.                                                                                       | [contract](contract/create-class.md)        |
+| `POST /classes`                              | Admin                                      | Create a class with its first TA.                                                                     | [contract](contract/create-class.md)        |
 | `PUT /classes/{classId}/members/{userId}`    | Admin                                      | Put a TA or a student in a class.                                                                     | [contract](contract/add-class-member.md)    |
 | `DELETE /classes/{classId}/members/{userId}` | Admin                                      | Take a TA or a student out of a class. Their work stays.                                              | [contract](contract/remove-class-member.md) |
 | `POST /classes/{classId}/labs`               | TA of the class                            | Create a lab with its statement, tests and constraints. The deadline is optional.                     | planned                                     |
@@ -642,7 +642,7 @@ The types that exist in `src/problems.ts`:
 | `reviews-pending`         | 409    | Reviews are still pending                    |
 | `internal`                | 500    | Internal server error                        |
 
-The contracts in `docs/contract/` name sixteen more types. Each is added to `src/problems.ts` with the endpoint that first uses it. The contract is the source of the title: the tests copy it from there.
+The contracts in `docs/contract/` name seventeen more types. Each is added to `src/problems.ts` with the endpoint that first uses it. The contract is the source of the title: the tests copy it from there.
 
 | Type                      | Status | Title                                 | First used by                                      |
 | ------------------------- | ------ | ------------------------------------- | -------------------------------------------------- |
@@ -662,6 +662,7 @@ The contracts in `docs/contract/` name sixteen more types. Each is added to `src
 | `email-taken`             | 409    | This email already has an account     | `create-user.md`                                   |
 | `class-name-taken`        | 409    | A class with this name already exists | `create-class.md`                                  |
 | `admin-account-protected` | 409    | Admin accounts cannot be changed here | `set-user-password.md`                             |
+| `last-ta`                 | 409    | A class needs at least one TA         | `remove-class-member.md`                           |
 
 `forbidden-role` keeps its title and stays on Publish only. Every endpoint after it answers `role-not-allowed`, with a member `requiredRole` that names the role or roles the endpoint needs.
 

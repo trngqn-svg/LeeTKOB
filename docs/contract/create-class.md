@@ -1,6 +1,7 @@
 # Contract — `POST /classes`
 
-Creates an empty class.
+Creates a class together with its first TA. A class always has at least one TA, so that
+someone can review its submissions and publish its marks.
 
 Status: built, from [`docs/briefs/admin-accounts.md`](../briefs/admin-accounts.md), tested in
 `tests/contract/admin-accounts.test.ts`.
@@ -24,13 +25,15 @@ Body:
 
 ```json
 {
-  "name": "CQ2023/3"
+  "name": "CQ2023/3",
+  "taId": "u-7c21"
 }
 ```
 
-| Field  | Type   | Rule                                                                           |
-| ------ | ------ | ------------------------------------------------------------------------------ |
-| `name` | string | **Required.** 1–100 characters after trimming. Unique, letter case as written. |
+| Field  | Type   | Rule                                                                                         |
+| ------ | ------ | -------------------------------------------------------------------------------------------- |
+| `name` | string | **Required.** 1–100 characters after trimming. Unique, letter case as written.               |
+| `taId` | string | **Required.** The id of a TA account. An unknown id, a student or an admin breaks this rule. |
 
 No other fields are allowed. A body that is missing, not an object, not valid JSON, has an
 unknown field, or breaks a rule above → `validation-failed` (422), with every error at once.
@@ -85,7 +88,8 @@ When several errors apply, the first one in this order wins:
 
 ## What happens when it succeeds
 
-- The class has no members and no labs. A TA who is put in it can create labs at once.
+- The class and the membership of its TA are stored in one transaction. The TA can create
+  labs in it at once. [`add-class-member.md`](add-class-member.md) adds the others.
 - Sending the same body twice answers `class-name-taken` the second time.
 
 ## Not in this contract

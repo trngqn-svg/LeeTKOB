@@ -1,6 +1,7 @@
 # Contract — `DELETE /classes/{classId}/members/{userId}`
 
-Takes a TA or a student out of a class. Nothing they did there is deleted.
+Takes a TA or a student out of a class. Nothing they did there is deleted. The only TA of a
+class cannot be taken out.
 
 Status: built, from [`docs/briefs/admin-accounts.md`](../briefs/admin-accounts.md), tested in
 `tests/contract/admin-accounts.test.ts`.
@@ -70,6 +71,7 @@ Every error is `application/problem+json` (RFC 9457), with `type`, `title`, `sta
 | `class-not-found`         | 404    | Class not found                       | No class has this id.                                                  | none                       |
 | `user-not-found`          | 404    | User not found                        | No account has this id.                                                | none                       |
 | `admin-account-protected` | 409    | Admin accounts cannot be changed here | The account in the path is an admin.                                   | none                       |
+| `last-ta`                 | 409    | A class needs at least one TA         | The account is the only TA of the class.                               | none                       |
 | `internal`                | 500    | Internal server error                 | Unexpected server error. Read the list again before retrying.          | none                       |
 
 ### Order of checks
@@ -81,7 +83,8 @@ When several errors apply, the first one in this order wins:
 3. `class-not-found`
 4. `user-not-found`
 5. `admin-account-protected`
-6. `200`
+6. `last-ta`
+7. `200`
 
 ## What happens when it succeeds
 
@@ -91,7 +94,8 @@ When several errors apply, the first one in this order wins:
   submissions by id ([`get-submission.md`](get-submission.md)). Putting the account back
   restores the access.
 - Repeating the call, or removing an account that is not in the class, gives the same answer.
-- The last TA of a class can be removed too. Its labs then wait until another TA is added.
+- A TA can leave when the class keeps another one. To replace the only TA, add the new one
+  first.
 
 ## Not in this contract
 
