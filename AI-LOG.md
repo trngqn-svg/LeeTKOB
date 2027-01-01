@@ -693,6 +693,7 @@ Task: 23120337 typed the real model key into the settings file `/etc/leetkob/lee
 Why not the assistant: 23120337 did not want an LLM to have access to the file that holds the key. A key that reaches a prompt is out of our control, and `AGENTS.md` › Never forbids a secret in a prompt.
 What the assistant did instead: it wrote `deploy/leetkob.env.example`, which holds no real value (`a61c287`). `.claude/settings.json` also denies it reading `.env`.
 Recorded late: the work is in the "By hand" line of the entry "2026-11-27 — first real deployment, and moving the VM to Korea Central". This entry adds the reason. Claude Code drafted this text from the answer of 23120337.
+
 ## 2027-01-01 — Admin pages for accounts and classes
 
 Tool: Claude Code (Opus).
