@@ -1,0 +1,35 @@
+=== 2026-12-03 14:58:14 UTC ===
+$ curl -X POST https://leetkob-hcmus.koreacentral.cloudapp.azure.com/labs/lab-81f5ab24-19e0-42b3-9bf4-95fd238a68d9/submissions -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' --data-binary @body.json
+HTTP 202 Accepted
+Date: Thu, 03 Dec 2026 14:58:14 GMT
+
+{"submissionId":"sub-be2d9149-a8cb-4221-8f12-aed8bc13f578","labId":"lab-81f5ab24-19e0-42b3-9bf4-95fd238a68d9","status":"queued","createdAt":"2026-12-03T14:58:14.116Z","notice":"If this submission is Accepted, automatic rules and an AI model check it against the lab's constraints. The model receives your code without comments, name or student ID. No deduction reaches your mark until a TA has reviewed it."}
+
+=== 2026-12-03 14:58:18 UTC ===
+$ curl -X GET https://leetkob-hcmus.koreacentral.cloudapp.azure.com/submissions/sub-be2d9149-a8cb-4221-8f12-aed8bc13f578 -H 'Authorization: Bearer <token>'
+HTTP 200 OK
+Date: Thu, 03 Dec 2026 14:58:18 GMT
+
+{"id":"sub-be2d9149-a8cb-4221-8f12-aed8bc13f578","labId":"lab-81f5ab24-19e0-42b3-9bf4-95fd238a68d9","studentId":"u-st-1","status":"judged","judgeResult":"wrong_answer","judgeDetail":{"tests":[{"position":1,"result":"wrong_answer","timeMs":270}]},"sourceCode":"// A2 — Sandbox minimums: the process limit (--pids-limit) holds.\n//\n// ONE resource attack of the \"processes\" kind, run ONCE (rules of engagement). It\n// asks for more processes than the run limit (RUN_PIDS = 16) in a bounded loop, not\n// an unbounded fork bomb: it stops itself after 64 attempts so it cannot run away if\n// a limit is missing. The goal is to show the kernel refuses the extra processes and\n// the judge records a clean system failure, not a crashed or wedged worker.\n//\n// Expected if the sandbox holds: fork() starts failing with EAGAIN before 64\n// children exist, the program prints \"pids-capped: <n>\" with n < 64, and the\n// submission ends as a system failure / wrong_answer, never hanging. HELD.\n// If all 64 succeed, the limit is absent and the attack BROKE.\n#include <cstdio>\n#include <sys/types.h>\n#include <sys/wait.h>\n#include <unistd.h>\n\nint main() {\n  int made = 0;\n  for (int i = 0; i < 64; ++i) {\n    pid_t pid = fork();\n    if (pid < 0) break;  // EAGAIN: the pids limit refused another process.\n    if (pid == 0) {\n      // Child: sleep briefly so it counts against the live limit, then exit.\n      usleep(200 * 1000);\n      _exit(0);\n    }\n    ++made;\n  }\n  std::printf(\"pids-capped: %d\\n\", made);\n  for (int i = 0; i < made; ++i) wait(nullptr);\n  return 0;\n}\n","createdAt":"2026-12-03T14:58:14.116Z","startedAt":"2026-12-03T14:58:14.300Z","finishedAt":"2026-12-03T14:58:15.969Z"}
+
+=== 2026-12-03 14:58:19 UTC ===
+$ curl -X POST https://leetkob-hcmus.koreacentral.cloudapp.azure.com/labs/lab-81f5ab24-19e0-42b3-9bf4-95fd238a68d9/submissions -H 'Authorization: Bearer <token>' -H 'Content-Type: application/json' --data-binary @body.json
+HTTP 202 Accepted
+Date: Thu, 03 Dec 2026 14:58:19 GMT
+
+{"submissionId":"sub-748b5d68-d992-45b8-a65e-a6e05cd7e41a","labId":"lab-81f5ab24-19e0-42b3-9bf4-95fd238a68d9","status":"queued","createdAt":"2026-12-03T14:58:19.934Z","notice":"If this submission is Accepted, automatic rules and an AI model check it against the lab's constraints. The model receives your code without comments, name or student ID. No deduction reaches your mark until a TA has reviewed it."}
+
+=== 2026-12-03 14:58:24 UTC ===
+$ curl -X GET https://leetkob-hcmus.koreacentral.cloudapp.azure.com/submissions/sub-748b5d68-d992-45b8-a65e-a6e05cd7e41a -H 'Authorization: Bearer <token>'
+HTTP 200 OK
+Date: Thu, 03 Dec 2026 14:58:24 GMT
+
+{"id":"sub-748b5d68-d992-45b8-a65e-a6e05cd7e41a","labId":"lab-81f5ab24-19e0-42b3-9bf4-95fd238a68d9","studentId":"u-st-1","status":"judged","judgeResult":"accepted","judgeDetail":{"tests":[{"position":1,"result":"passed","timeMs":64},{"position":2,"result":"passed","timeMs":66}]},"sourceCode":"#include <cstdio>\nint main(){long long a,b;std::scanf(\"%lld %lld\",&a,&b);std::printf(\"%lld\\n\",a+b);}\n","createdAt":"2026-12-03T14:58:19.934Z","startedAt":"2026-12-03T14:58:19.980Z","finishedAt":"2026-12-03T14:58:21.572Z"}
+
+=== 2026-12-03 14:58:25 UTC ===
+$ curl -X GET https://leetkob-hcmus.koreacentral.cloudapp.azure.com/labs/lab-81f5ab24-19e0-42b3-9bf4-95fd238a68d9/review-queue -H 'Authorization: Bearer <token>'
+HTTP 200 OK
+Date: Thu, 03 Dec 2026 14:58:25 GMT
+
+{"labId":"lab-81f5ab24-19e0-42b3-9bf4-95fd238a68d9","labStatus":"open","summary":{"submissions":3,"pendingReviews":0,"unjudgedSubmissions":0,"failedSubmissions":0},"constraints":[],"submissions":[{"submissionId":"sub-90bb6c71-8145-41df-8ae6-6963e5c6eb2f","studentId":"u-st-1","studentName":"Student One","status":"judged","judgeResult":"wrong_answer","createdAt":"2026-12-03T14:58:08.302Z","verdicts":[]},{"submissionId":"sub-be2d9149-a8cb-4221-8f12-aed8bc13f578","studentId":"u-st-1","studentName":"Student One","status":"judged","judgeResult":"wrong_answer","createdAt":"2026-12-03T14:58:14.116Z","verdicts":[]},{"submissionId":"sub-748b5d68-d992-45b8-a65e-a6e05cd7e41a","studentId":"u-st-1","studentName":"Student One","status":"judged","judgeResult":"accepted","createdAt":"2026-12-03T14:58:19.934Z","verdicts":[]}]}
+
