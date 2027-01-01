@@ -2,7 +2,7 @@ import { toast } from "sonner";
 import { ApiError } from "../lib/api.ts";
 import { cn } from "../lib/cn.ts";
 
-const asApiError = (error: unknown) =>
+export const asApiError = (error: unknown) =>
   error instanceof ApiError
     ? error
     : new ApiError(0, "client-error", String(error));

@@ -68,6 +68,7 @@ LeeTKOB/
 │   └── web/Dockerfile         # The web image: builds web/ and puts it into Caddy at /app/
 ├── docs/
 │   ├── evidence/pa5-c2-c3/    # Production walkthrough results and Grafana trace screenshots
+│   ├── briefs/                # What we gave the assistant for a change: goal, limits, when it is done
 │   ├── ARCHITECTURE.md        # The design: schema, queue state machine, pipeline, endpoints
 │   ├── DECISIONS.md           # Each architecture decision, why, and its trade-offs
 │   ├── LLM-WORKFLOW.md        # How we review assistant work, with examples and links to tests and CI
@@ -133,14 +134,15 @@ LeeTKOB/
 │       ├── submissions.ts     # Submit, GET /submissions/{submissionId}, and the submissions of a lab
 │       ├── review.ts          # The review queue and the TA's decision
 │       ├── publish.ts         # POST /labs/{labId}/publish
-│       └── appeals.ts         # Appeal a deduction, the appeals of a lab, and the TA's decision
+│       ├── appeals.ts         # Appeal a deduction, the appeals of a lab, and the TA's decision
+│       └── admin.ts           # Accounts, classes and who is in them, for the admin
 ├── tests/
 │   ├── contract/              # One test file per contract, values copied from docs/contract/
 │   ├── sandbox/               # The sandbox tests; they run only with SANDBOX_TESTS=1 and Docker
 │   │   ├── attacks.test.ts    # Runs each attack through the real sandbox and checks the result
 │   │   └── attacks/           # The nine attack submissions, one per sandbox minimum (brief section 5)
 │   └── unit/                  # Unit tests, one file per module of src/, and web-lib.test.ts for web/src/lib
-└── web/                       # The student and TA pages (React), an npm package of its own
+└── web/                       # The student, TA and admin pages (React), an npm package of its own
     ├── index.html             # The one page Vite builds from
     ├── package.json           # Scripts and dependencies of the pages (its own package-lock.json)
     ├── tsconfig.json          # TypeScript strict settings for the browser code
@@ -152,7 +154,7 @@ LeeTKOB/
         ├── components/        # What several pages share: top bar, code editor, judge result, appeals, Publish
         │   └── ui/            # Buttons, cards, fields, tables, tabs and dialogs in the shadcn/ui style
         ├── lib/               # No page here: API client, contract types, session, polling, evidence lines
-        └── pages/             # login.tsx, submission.tsx (result and appeals), student/ and ta/
+        └── pages/             # login.tsx, submission.tsx (result and appeals), student/, ta/ and admin/
 ```
 
 ## Checks

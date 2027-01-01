@@ -1,4 +1,6 @@
 import type {
+  Account,
+  NewAccount,
   AppealList,
   Appeal,
   ClassSummary,
@@ -79,7 +81,7 @@ interface Options {
 
 export function createApi(session: Session, fetcher: typeof fetch = fetch) {
   async function call<T>(
-    method: "GET" | "POST",
+    method: "GET" | "POST" | "PUT" | "DELETE",
     path: string,
     { body, headers = {}, signal }: Options = {},
   ): Promise<T> {
@@ -176,6 +178,23 @@ export function createApi(session: Session, fetcher: typeof fetch = fetch) {
       }),
     appeals: (labId: string, signal?: AbortSignal) =>
       call<AppealList>("GET", `/labs/${id(labId)}/appeals`, { signal }),
+    accounts: async (signal?: AbortSignal) =>
+      (await call<{ users: Account[] }>("GET", "/users", { signal })).users,
+    createAccount: (account: NewAccount) =>
+      call<Account>("POST", "/users", { body: account }),
+    setPassword: (userId: string, password: string) =>
+      call<Account>("PUT", `/users/${id(userId)}/password`, {
+        body: { password },
+      }),
+    allClasses: async (signal?: AbortSignal) =>
+      (await call<{ classes: ClassSummary[] }>("GET", "/classes", { signal }))
+        .classes,
+    createClass: (name: string, taId: string) =>
+      call<ClassSummary>("POST", "/classes", { body: { name, taId } }),
+    addMember: (classId: string, userId: string) =>
+      call<Account>("PUT", `/classes/${id(classId)}/members/${id(userId)}`),
+    removeMember: (classId: string, userId: string) =>
+      call<Account>("DELETE", `/classes/${id(classId)}/members/${id(userId)}`),
     decideAppeal: (
       appealId: number,
       decision: "accepted" | "rejected",

@@ -1978,6 +1978,656 @@
           }
         }
       }
+    },
+    "/users": {
+      "get": {
+        "summary": "List every account",
+        "description": "`admin` only. Contract: docs/contract/list-users.md.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every account",
+            "content": {
+              "application/json": {
+                "example": {
+                  "users": [
+                    {
+                      "id": "u-3f0c",
+                      "email": "an.nguyen@leetkob.example",
+                      "displayName": "An Nguyen",
+                      "role": "student",
+                      "createdAt": "2027-01-01T03:00:00.000Z",
+                      "classes": [
+                        {
+                          "id": "class-a",
+                          "name": "Class A"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401Unauthenticated"
+          },
+          "403": {
+            "description": "The caller is a TA or a student (`https://leetkob.example/problems/role-not-allowed` — `Your role may not do this`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/role-not-allowed",
+                  "title": "Your role may not do this",
+                  "status": 403,
+                  "instance": "/users",
+                  "requiredRole": "admin"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a TA or student account",
+        "description": "`admin` only. Contract: docs/contract/create-user.md.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "displayName", "role", "password"],
+                "additionalProperties": false,
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 254
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": ["ta", "student"]
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "minLength": 8,
+                    "maxLength": 128
+                  }
+                }
+              },
+              "example": {
+                "email": "an.nguyen@leetkob.example",
+                "displayName": "An Nguyen",
+                "role": "student",
+                "password": "<8 to 128 characters>"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The account was created",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "u-3f0c",
+                  "email": "an.nguyen@leetkob.example",
+                  "displayName": "An Nguyen",
+                  "role": "student",
+                  "createdAt": "2027-01-01T03:00:00.000Z",
+                  "classes": []
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401Unauthenticated"
+          },
+          "403": {
+            "description": "The caller is a TA or a student (`https://leetkob.example/problems/role-not-allowed` — `Your role may not do this`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/role-not-allowed",
+                  "title": "Your role may not do this",
+                  "status": 403,
+                  "instance": "/users",
+                  "requiredRole": "admin"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An account already has this email, in any letter case (`https://leetkob.example/problems/email-taken` — `This email already has an account`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/email-taken",
+                  "title": "This email already has an account",
+                  "status": 409,
+                  "instance": "/users"
+                }
+              }
+            }
+          },
+          "415": {
+            "$ref": "#/components/responses/Problem415UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422ValidationFailed"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
+        }
+      }
+    },
+    "/users/{userId}/password": {
+      "put": {
+        "summary": "Set a new password for an account",
+        "description": "`admin` only. Contract: docs/contract/set-user-password.md.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["password"],
+                "additionalProperties": false,
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "minLength": 8,
+                    "maxLength": 128
+                  }
+                }
+              },
+              "example": {
+                "password": "<8 to 128 characters>"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The password is changed",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "u-3f0c",
+                  "email": "an.nguyen@leetkob.example",
+                  "displayName": "An Nguyen",
+                  "role": "student",
+                  "createdAt": "2027-01-01T03:00:00.000Z",
+                  "classes": [
+                    {
+                      "id": "class-a",
+                      "name": "Class A"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401Unauthenticated"
+          },
+          "403": {
+            "description": "The caller is a TA or a student (`https://leetkob.example/problems/role-not-allowed` — `Your role may not do this`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/role-not-allowed",
+                  "title": "Your role may not do this",
+                  "status": 403,
+                  "instance": "/users/u-3f0c/password",
+                  "requiredRole": "admin"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No account has this id (`https://leetkob.example/problems/user-not-found` — `User not found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/user-not-found",
+                  "title": "User not found",
+                  "status": 404,
+                  "instance": "/users/u-3f0c/password"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The account in the path is an admin (`https://leetkob.example/problems/admin-account-protected` — `Admin accounts cannot be changed here`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/admin-account-protected",
+                  "title": "Admin accounts cannot be changed here",
+                  "status": 409,
+                  "instance": "/users/u-3f0c/password"
+                }
+              }
+            }
+          },
+          "415": {
+            "$ref": "#/components/responses/Problem415UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422ValidationFailed"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
+        }
+      }
+    },
+    "/classes": {
+      "get": {
+        "summary": "List every class",
+        "description": "`admin` only. Contract: docs/contract/list-classes.md.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Every class",
+            "content": {
+              "application/json": {
+                "example": {
+                  "classes": [
+                    {
+                      "id": "class-9b1e",
+                      "name": "CQ2023/3",
+                      "createdAt": "2027-01-01T03:00:00.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401Unauthenticated"
+          },
+          "403": {
+            "description": "The caller is a TA or a student (`https://leetkob.example/problems/role-not-allowed` — `Your role may not do this`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/role-not-allowed",
+                  "title": "Your role may not do this",
+                  "status": 403,
+                  "instance": "/classes",
+                  "requiredRole": "admin"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a class",
+        "description": "`admin` only. Contract: docs/contract/create-class.md.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["name", "taId"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "taId": {
+                    "type": "string",
+                    "description": "The id of a TA account."
+                  }
+                }
+              },
+              "example": {
+                "name": "CQ2023/3",
+                "taId": "u-7c21"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The class was created",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "class-9b1e",
+                  "name": "CQ2023/3",
+                  "createdAt": "2027-01-01T03:00:00.000Z"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401Unauthenticated"
+          },
+          "403": {
+            "description": "The caller is a TA or a student (`https://leetkob.example/problems/role-not-allowed` — `Your role may not do this`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/role-not-allowed",
+                  "title": "Your role may not do this",
+                  "status": 403,
+                  "instance": "/classes",
+                  "requiredRole": "admin"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A class already has exactly this name (`https://leetkob.example/problems/class-name-taken` — `A class with this name already exists`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/class-name-taken",
+                  "title": "A class with this name already exists",
+                  "status": 409,
+                  "instance": "/classes"
+                }
+              }
+            }
+          },
+          "415": {
+            "$ref": "#/components/responses/Problem415UnsupportedMediaType"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422ValidationFailed"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
+        }
+      }
+    },
+    "/classes/{classId}/members/{userId}": {
+      "put": {
+        "summary": "Put a TA or a student in a class",
+        "description": "`admin` only. Contract: docs/contract/add-class-member.md.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The account is in the class",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "u-3f0c",
+                  "email": "an.nguyen@leetkob.example",
+                  "displayName": "An Nguyen",
+                  "role": "student",
+                  "createdAt": "2027-01-01T03:00:00.000Z",
+                  "classes": [
+                    {
+                      "id": "class-a",
+                      "name": "Class A"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401Unauthenticated"
+          },
+          "403": {
+            "description": "The caller is a TA or a student (`https://leetkob.example/problems/role-not-allowed` — `Your role may not do this`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/role-not-allowed",
+                  "title": "Your role may not do this",
+                  "status": 403,
+                  "instance": "/classes/class-a/members/u-3f0c",
+                  "requiredRole": "admin"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No class has this id (`https://leetkob.example/problems/class-not-found` — `Class not found`); or No account has this id (`https://leetkob.example/problems/user-not-found` — `User not found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/class-not-found",
+                  "title": "Class not found",
+                  "status": 404,
+                  "instance": "/classes/class-a/members/u-3f0c"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The account in the path is an admin (`https://leetkob.example/problems/admin-account-protected` — `Admin accounts cannot be changed here`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/admin-account-protected",
+                  "title": "Admin accounts cannot be changed here",
+                  "status": 409,
+                  "instance": "/classes/class-a/members/u-3f0c"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Take a TA or a student out of a class",
+        "description": "`admin` only. Contract: docs/contract/remove-class-member.md.",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "classId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The account is not in the class",
+            "content": {
+              "application/json": {
+                "example": {
+                  "id": "u-3f0c",
+                  "email": "an.nguyen@leetkob.example",
+                  "displayName": "An Nguyen",
+                  "role": "student",
+                  "createdAt": "2027-01-01T03:00:00.000Z",
+                  "classes": []
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401Unauthenticated"
+          },
+          "403": {
+            "description": "The caller is a TA or a student (`https://leetkob.example/problems/role-not-allowed` — `Your role may not do this`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/role-not-allowed",
+                  "title": "Your role may not do this",
+                  "status": 403,
+                  "instance": "/classes/class-a/members/u-3f0c",
+                  "requiredRole": "admin"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No class has this id (`https://leetkob.example/problems/class-not-found` — `Class not found`); or No account has this id (`https://leetkob.example/problems/user-not-found` — `User not found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/class-not-found",
+                  "title": "Class not found",
+                  "status": 404,
+                  "instance": "/classes/class-a/members/u-3f0c"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The account in the path is an admin (`https://leetkob.example/problems/admin-account-protected` — `Admin accounts cannot be changed here`); or The account is the only TA of the class (`https://leetkob.example/problems/last-ta` — `A class needs at least one TA`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "example": {
+                  "type": "https://leetkob.example/problems/admin-account-protected",
+                  "title": "Admin accounts cannot be changed here",
+                  "status": 409,
+                  "instance": "/classes/class-a/members/u-3f0c"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500Internal"
+          }
+        }
+      }
     }
   }
 }

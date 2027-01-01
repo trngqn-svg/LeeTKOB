@@ -3,6 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { registerHttpLogs, type LogSink } from "./logging.ts";
 import Fastify from "fastify";
 import { sendProblem } from "./problems.ts";
+import { registerAdmin } from "./routes/admin.ts";
 import { registerAppeals } from "./routes/appeals.ts";
 import { registerHealth } from "./routes/health.ts";
 import { registerLabs } from "./routes/labs.ts";
@@ -81,6 +82,7 @@ export function buildApp(
     registerReview(app, db, store.now, store.random);
     registerPublish(app, db, store.now, store.random);
     registerAppeals(app, db, store.now);
+    registerAdmin(app, db, store.now);
   }
   return app;
 }
