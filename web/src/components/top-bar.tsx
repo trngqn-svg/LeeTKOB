@@ -6,7 +6,7 @@ import { APPEAL_DECIDED, useResource } from "../lib/use-resource.ts";
 import { Button } from "./ui/button.tsx";
 import { Pill } from "./ui/pill.tsx";
 
-const ROLES = { admin: "Admin", ta: "TA", student: "Sinh viên" };
+export const ROLES = { admin: "Admin", ta: "TA", student: "Sinh viên" };
 
 function Tab({ to, children }: { to: string; children: ReactNode }) {
   return (
@@ -55,7 +55,8 @@ export function TopBar() {
         LeeTKOB
       </NavLink>
       <nav className="flex gap-4">
-        <Tab to="/">Lab</Tab>
+        <Tab to="/">{user.role === "admin" ? "Tài khoản" : "Lab"}</Tab>
+        {user.role === "admin" && <Tab to="/classes">Lớp</Tab>}
         {user.role === "student" && <Tab to="/results">Kết quả</Tab>}
         {user.role === "ta" && labId && <LabTabs labId={labId} />}
       </nav>

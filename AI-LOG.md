@@ -693,3 +693,23 @@ Task: 23120337 typed the real model key into the settings file `/etc/leetkob/lee
 Why not the assistant: 23120337 did not want an LLM to have access to the file that holds the key. A key that reaches a prompt is out of our control, and `AGENTS.md` › Never forbids a secret in a prompt.
 What the assistant did instead: it wrote `deploy/leetkob.env.example`, which holds no real value (`a61c287`). `.claude/settings.json` also denies it reading `.env`.
 Recorded late: the work is in the "By hand" line of the entry "2026-11-27 — first real deployment, and moving the VM to Korea Central". This entry adds the reason. Claude Code drafted this text from the answer of 23120337.
+## 2027-01-01 — Admin pages for accounts and classes
+
+Tool: Claude Code (Opus).
+Asked for: 23120337 asked for an admin page for accounts and classes, and left the design to the assistant. The [brief](docs/briefs/admin-accounts.md) was written by the assistant from that request and committed first (`54ea1f4`), so `git diff 54ea1f4..feat/admin-accounts` is the whole change.
+Order: brief `54ea1f4`, contracts `2f29c4b`, tests `96b8854` (53 red), API `1b5ab13` (53 green), pages `0b53ea1`. No existing test was edited, and no migration or package was added.
+
+**Changed.** The plan in `docs/ARCHITECTURE.md` had three admin endpoints. The brief added four: the two lists the pages need, removing a member, and setting a password. Without the last one a mistyped password would lock that email for good, because nobody can change a password.
+
+**Rejected.** These are the assistant's own choices while writing the brief, for the team to confirm. Creating an admin from the web: an admin still comes only from the seed command, so a stolen admin session cannot make a second admin. Deleting an account: submissions and marks point at it. A class field in `POST /users`: the page makes a second call instead, and each endpoint does one thing.
+
+**Verified.** Lint, typecheck and the web build passed. `npm test`: 769 passed, nine Docker sandbox cases skipped. Three deliberate faults in `src/routes/admin.ts`, tried in copies, each turned the new tests red: not ending the sessions (1 failed), letting a TA in (8 failed), accepting the role `admin` (1 failed). In Chromium on a fresh local database, the admin created a class, a TA and a student, the TA created a lab and the student saw it. A new password signed the student out, and removing them from the class hid the lab. Not run on the deployment.
+
+**Changed after the team's review.** The assistant listed three open points in its version, and 23120337 decided two of them the same day:
+
+- A class must always have a TA. The assistant had allowed an empty class and the removal of the last TA, which leaves labs that nobody can review or publish. Now `POST /classes` takes the first TA and removing the only one answers `last-ta`: contract `c287c5c`, tests `07cd829` (5 red), code `05b7003`.
+- No notices in the corner of the screen. An error showed twice, in the form and in the corner. The admin pages now show each message in place: `e4660e4`.
+
+After these changes `npm test` gave 770 passed and nine skipped, and the browser run was repeated with the new rules.
+
+By hand: the two decisions above. The code was written by the assistant.
